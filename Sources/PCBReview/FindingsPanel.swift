@@ -109,6 +109,9 @@ struct FindingsPanel: View {
                     .help("Runs kicad-cli pcb drc on the board file and lists its results in their own section")
                 if model.isRunningDRC { ProgressView().controlSize(.small) }
             }
+            Button("Export PDF Report…") { FindingsReport.export(model: model) }
+                .disabled(model.report == nil)
+                .help("Saves every finding, grouped by check, with the board name, the date and the counts, as a PDF")
             if let status = model.drcStatus {
                 Text(status).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
