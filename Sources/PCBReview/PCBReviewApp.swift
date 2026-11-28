@@ -23,6 +23,8 @@ struct PCBReviewApp: App {
                     if model.input == nil, let path = args.first {
                         model.open(URL(fileURLWithPath: path))
                     }
+                    // PCBREVIEW_DEMO=/path/board.kicad_pcb runs the scripted tour for filming.
+                    DemoTour.startIfRequested(model: model, viewport: viewport, threeD: threeD)
                 }
         }
         .commands {
