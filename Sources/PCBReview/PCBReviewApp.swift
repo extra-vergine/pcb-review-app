@@ -319,32 +319,35 @@ struct EmptyStateView: View {
     private static let picture: NSImage? = Bundle.module.url(forResource: "Placeholder", withExtension: "jpg").flatMap(NSImage.init(contentsOf:))
 
     var body: some View {
-        ZStack {
-            Color.black
-            if let picture = Self.picture {
-                Image(nsImage: picture)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipped()
+        // The picture sits in an overlay, so its fill size never grows the view and pushes
+        // the card out of sight.
+        Color.black
+            .overlay {
+                if let picture = Self.picture {
+                    Image(nsImage: picture)
+                        .resizable()
+                        .scaledToFill()
+                }
             }
-            VStack(spacing: 10) {
-                Text("Open a KiCad board to review")
-                    .font(.title3)
-                Text("Choose a .kicad_pcb file, or drop one here. The .kicad_pro and .kicad_dru next to it are read too.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 340)
-                Button("Open Board…") { model.showOpenPanel() }
-                    .keyboardShortcut(.defaultAction)
+            .clipped()
+            .overlay {
+                VStack(spacing: 10) {
+                    Text("Open a KiCad board to review")
+                        .font(.title3)
+                        .foregroundStyle(.white)
+                    Text("Choose a .kicad_pcb file, or drop one here. The .kicad_pro and .kicad_dru next to it are read too.")
+                        .font(.callout)
+                        .foregroundStyle(.white.opacity(0.75))
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 340)
+                    Button("Open Board…") { model.showOpenPanel() }
+                        .controlSize(.large)
+                        .keyboardShortcut(.defaultAction)
+                }
+                .padding(20)
+                .background(Color.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
+                .environment(\.colorScheme, .dark)
             }
-            .padding(20)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
-            .environment(\.colorScheme, .dark)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            .padding(.bottom, 32)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
