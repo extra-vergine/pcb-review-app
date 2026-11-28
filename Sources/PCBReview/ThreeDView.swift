@@ -255,13 +255,25 @@ final class ThreeDController: ObservableObject {
     /// Sets the target and distance so the board (and the components, when shown)
     /// fill the view from the current direction, with a small margin.
     private func fitToBoard() {
+        // Every visible piece of geometry, in scene space: the board, each component, the layers.
         var lo = SIMD3<Float>(repeating: .infinity), hi = SIMD3<Float>(repeating: -.infinity)
+        func add(_ node: SCNNode) {
+            guard !node.isHidden else { return }
+            if node.geometry != nil {
+                let (a, b) = node.boundingBox
+                if a.x <= b.x {
+                    for x in [a.x, b.x] { for y in [a.y, b.y] { for z in [a.z, b.z] {
+                        let w = node.convertPosition(SCNVector3(x, y, z), to: nil)
+                        let v = SIMD3(Float(w.x), Float(w.y), Float(w.z))
+                        lo = simd_min(lo, v)
+                        hi = simd_max(hi, v)
+                    } } }
+                }
+            }
+            for child in node.childNodes { add(child) }
+        }
         for node in [boardNode, componentsNode, expandedNode] {
-            guard let node, !node.isHidden else { continue }
-            let (a, b) = node.boundingBox
-            guard a.x <= b.x else { continue }
-            lo = simd_min(lo, SIMD3(Float(a.x), Float(a.y), Float(a.z)))
-            hi = simd_max(hi, SIMD3(Float(b.x), Float(b.y), Float(b.z)))
+            if let node { add(node) }
         }
         guard lo.x.isFinite, hi.x.isFinite else {
             target = .zero
@@ -292,7 +304,32 @@ final class ThreeDController: ObservableObject {
                                       depth + abs(vs[i] - vc) * margin / tanV,
                                       depth + abs(us[i] - uc) * margin / tanU)
         }
-        distance = max(orthographic ? orthoDistance : perspectiveDistance, boardSize * 0.05)
+        if orthographic {
+            distance = max(orthoDistance, boardSize * 0.05)
+            return
+        }
+        // Near corners look bigger than far ones, so centring the box in space leaves the picture
+        // off-centre (low, in the isometric view). Centre the projected corners instead.
+        var u0 = uc, v0 = vc, d = max(perspectiveDistance, boardSize * 0.05)
+        for _ in 0..<24 {
+            var minX = Float.infinity, maxX = -Float.infinity, minY = Float.infinity, maxY = -Float.infinity
+            for i in corners.indices {
+                let depth = max(d - (ws[i] - wc), d * 0.05)
+                let x = (us[i] - u0) / depth, y = (vs[i] - v0) / depth
+                minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+            }
+            u0 += (minX + maxX) / 2 * d
+            v0 += (minY + maxY) / 2 * d
+            let fill = max((maxX - minX) / 2 * margin / tanU, (maxY - minY) / 2 * margin / tanV)
+            guard fill.isFinite, fill > 0 else { break }
+            d *= fill
+        }
+        if d.isFinite, u0.isFinite, v0.isFinite {
+            target = right * u0 + up * v0 + back * wc
+            distance = max(d, boardSize * 0.05)
+        } else {
+            distance = max(perspectiveDistance, boardSize * 0.05)
+        }
     }
 
     /// Looks at the board from `direction` (from the board centre towards the camera).
