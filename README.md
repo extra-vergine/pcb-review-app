@@ -54,3 +54,13 @@ Click a finding to zoom to it. Checks › Next / Previous Finding (⌘] / ⌘[),
 ```sh
 swift run kicad-inspect board.kicad_pcb --check jlcpcb   # or pcbway, or kicad
 ```
+
+## Install the app
+
+On the Mac, in Terminal, in the project folder:
+
+```
+./make-app.sh
+```
+
+This builds a release version, makes `PCB Review.app` with its icon and copies it to `/Applications`. Start it from Launchpad or the Applications folder, and keep it in the Dock (right-click its icon › Options › Keep in Dock). Run the script again after downloading a new version.
