@@ -369,6 +369,25 @@ final class BoardModel: ObservableObject {
         }
     }
 
+    /// Closes the board; the window stays open and shows the placeholder.
+    func close() {
+        checkGeneration += 1
+        input = nil
+        url = nil
+        scene = nil
+        selection = nil
+        originCorner = nil
+        guides = []
+        pendingGuide = nil
+        tab = .all
+        visibleLayers = []
+        report = nil
+        isChecking = false
+        selectedFindingID = nil
+        drcFindings = nil
+        drcStatus = nil
+    }
+
     func isActive(_ layer: String) -> Bool { visibleLayers.contains(layer) }
 
     // MARK: Design checks

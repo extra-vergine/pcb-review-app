@@ -39,6 +39,17 @@ struct PCBReviewApp: App {
                 Button("Open Board…") { model.showOpenPanel() }
                     .keyboardShortcut("o")
             }
+            CommandGroup(replacing: .saveItem) {
+                Button(model.input == nil ? "Close" : "Close Board") {
+                    // ⌘W closes the board in the board window; other windows (Settings) close as usual.
+                    if model.input != nil, let w = NSApp.keyWindow, w.title == model.windowTitle {
+                        model.close()
+                    } else {
+                        NSApp.keyWindow?.performClose(nil)
+                    }
+                }
+                .keyboardShortcut("w")
+            }
             CommandGroup(replacing: .importExport) {
                 Menu("Export") {
                     ForEach(ExportFormat.allCases) { format in
@@ -201,27 +212,25 @@ struct ContentView: View {
     @EnvironmentObject var model: BoardModel
 
     var body: some View {
-        Group {
-            if let input = model.input {
-                HSplitView {
-                    LayerPanel()
-                        .frame(minWidth: 200, idealWidth: 230, maxWidth: 300)
-                    VStack(spacing: 0) {
-                        LayerTabBar()
-                        Divider()
-                        if model.viewMode == .twoD {
-                            BoardCanvasView(board: input.board)
-                        } else {
-                            ThreeDArea()
-                        }
+        HSplitView {
+            LayerPanel()
+                .frame(minWidth: 200, idealWidth: 230, maxWidth: 300)
+            VStack(spacing: 0) {
+                LayerTabBar()
+                Divider()
+                if let input = model.input {
+                    if model.viewMode == .twoD {
+                        BoardCanvasView(board: input.board)
+                    } else {
+                        ThreeDArea()
                     }
-                    .frame(minWidth: 400)
-                    SidePanelView()
-                        .frame(minWidth: 260, idealWidth: 320, maxWidth: 460)
+                } else {
+                    EmptyStateView()
                 }
-            } else {
-                EmptyStateView()
             }
+            .frame(minWidth: 400)
+            SidePanelView()
+                .frame(minWidth: 260, idealWidth: 320, maxWidth: 460)
         }
         .navigationTitle(model.windowTitle)
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
@@ -304,25 +313,38 @@ struct ThreeDArea: View {
     }
 }
 
+/// Shown in the view area while no board is open: the placeholder picture and an Open button.
 struct EmptyStateView: View {
     @EnvironmentObject var model: BoardModel
+    private static let picture: NSImage? = Bundle.module.url(forResource: "Placeholder", withExtension: "jpg").flatMap(NSImage.init(contentsOf:))
 
     var body: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "cpu")
-                .font(.system(size: 44, weight: .light))
-                .foregroundStyle(.secondary)
-            Text("Open a KiCad board to review")
-                .font(.title3)
-            Text("Choose a .kicad_pcb file, or drop one here. The .kicad_pro and .kicad_dru next to it are read too.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 360)
-            Button("Open Board…") { model.showOpenPanel() }
-                .keyboardShortcut(.defaultAction)
+        ZStack {
+            Color.black
+            if let picture = Self.picture {
+                Image(nsImage: picture)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
+            }
+            VStack(spacing: 10) {
+                Text("Open a KiCad board to review")
+                    .font(.title3)
+                Text("Choose a .kicad_pcb file, or drop one here. The .kicad_pro and .kicad_dru next to it are read too.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 340)
+                Button("Open Board…") { model.showOpenPanel() }
+                    .keyboardShortcut(.defaultAction)
+            }
+            .padding(20)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .environment(\.colorScheme, .dark)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .padding(.bottom, 32)
         }
-        .padding(40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
