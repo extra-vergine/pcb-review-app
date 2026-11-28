@@ -204,9 +204,7 @@ struct BoardCanvasView: View {
             if let net = model.highlight?.net {
                 Text("Net: \(net)")
             }
-            if let s = model.missingModelsStatus {
-                Text(s).foregroundStyle(Color(red: 1, green: 0.55, blue: 0.55))
-            }
+            MissingModelsStatus()
         }
         .font(.system(size: 11).monospacedDigit())
         .foregroundStyle(.white.opacity(0.8))

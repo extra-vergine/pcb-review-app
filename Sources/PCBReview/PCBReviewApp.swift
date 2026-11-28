@@ -272,7 +272,7 @@ struct ThreeDArea: View {
                     Text("Rulers are exact in the top view with the orthographic camera (eye button).")
                 }
                 if let s = controller.modelStatus { Text(s) }
-                if let s = model.missingModelsStatus { Text(s).foregroundStyle(.red) }
+                MissingModelsStatus()
             }
             .font(.system(size: 11))
             .padding(.horizontal, 8).padding(.vertical, 4)
@@ -351,5 +351,21 @@ struct EmptyStateView: View {
                 .environment(\.colorScheme, .dark)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// The "Mark missing 3D models" status: a green check when every model was found, red otherwise.
+struct MissingModelsStatus: View {
+    @EnvironmentObject var model: BoardModel
+
+    var body: some View {
+        if let s = model.missingModelsStatus {
+            if model.missingModels?.all.isEmpty == true {
+                Label(s, systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(Color(red: 0.2, green: 0.8, blue: 0.3))
+            } else {
+                Text(s).foregroundStyle(Color(red: 1, green: 0.4, blue: 0.4))
+            }
+        }
     }
 }
