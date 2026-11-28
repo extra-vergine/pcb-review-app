@@ -141,7 +141,7 @@ struct BoardCanvasView: View {
     }
 
     /// Red marks on parts with a missing 3D model, flashing twice a second so they stand out
-    /// on any layer colour. Only this layer redraws while they flash.
+    /// on any layer color. Only this layer redraws while they flash.
     @ViewBuilder private var missingModelMarks: some View {
         let missing = model.markMissingModels ? (model.missingModels?.all ?? []) : []
         if !missing.isEmpty {
@@ -319,7 +319,7 @@ struct RulersView: View {
 
         return Canvas { ctx, size in
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Self.fill))
-            let mmPerUnit = unit.millimetres
+            let mmPerUnit = unit.millimeters
             let pxPerUnit = Double(t.scale) * mmPerUnit
             let major = RulerTicks.step(pixelsPerUnit: pxPerUnit, minSpacing: 70)
             let minor = RulerTicks.minor(for: major)

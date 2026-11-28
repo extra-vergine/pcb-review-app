@@ -159,7 +159,7 @@ struct ExportOptionsView: View {
 }
 
 /// Printing and exports. 2D outputs show what the canvas shows: the current
-/// tab's layers with their colours, fills, vias, flips and dimensions, fitted to the whole board.
+/// tab's layers with their colors, fills, vias, flips and dimensions, fitted to the whole board.
 @MainActor
 enum Exporter {
     /// Resolution of the 3D textures.
@@ -486,7 +486,7 @@ private func textOutline(_ text: String, _ height: Double) -> (path: String, wid
 /// Turns SceneKit geometry (the component models) into glTF-ready mesh primitives.
 @MainActor
 enum SceneMeshes {
-    /// Appends every geometry under `node` to `mesh`, in world space, one material per colour.
+    /// Appends every geometry under `node` to `mesh`, in world space, one material per color.
     static func append(_ node: SCNNode, to mesh: inout Mesh3D) {
         var materialFor: [String: Int] = [:]
         var out = mesh

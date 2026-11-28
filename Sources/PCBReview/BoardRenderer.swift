@@ -10,9 +10,9 @@ struct RenderOptions {
     /// Footprints: pads, pad holes and footprint graphics.
     var showComponents = true
     var highlight: NetHighlight?
-    /// The board's fill: a darkened preview of the mask colour.
+    /// The board's fill: a darkened preview of the mask color.
     var substrateColor = RenderOptions.substrate
-    /// Fill the whole canvas with the background colour. Off for printing.
+    /// Fill the whole canvas with the background color. Off for printing.
     var fillBackground = true
     var backgroundColor = RenderOptions.background
 
@@ -22,7 +22,7 @@ struct RenderOptions {
 }
 
 enum BoardRenderer {
-    /// Draws the board into `ctx` using `t` to map board millimetres to points.
+    /// Draws the board into `ctx` using `t` to map board millimeters to points.
     static func draw(_ scene: BoardScene, in ctx: GraphicsContext, size: CGSize, transform t: ViewTransform, options o: RenderOptions) {
         if o.fillBackground {
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(o.backgroundColor))
@@ -108,7 +108,7 @@ enum BoardRenderer {
     static let frontBody = Color(red: 0.86, green: 0.84, blue: 0.78)
     static let backBody = Color(red: 0.55, green: 0.68, blue: 0.9)
 
-    /// The reference designator centred on the body, sized to fit it; skipped when too small to read.
+    /// The reference designator centered on the body, sized to fit it; skipped when too small to read.
     private static func drawReference(_ b: ComponentBody, in ctx: GraphicsContext, transform t: ViewTransform) {
         let pts = b.corners.map(t.screen)
         let xs = pts.map(\.x), ys = pts.map(\.y)

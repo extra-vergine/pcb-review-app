@@ -104,7 +104,7 @@ struct LayerPanel: View {
                     .contextMenu { Button("Reset Background") { model.resetBackground() } }
                     .opacity(model.showBackground ? 1 : 0.4)
             }
-            .help("The background colour of the 2D and 3D views")
+            .help("The background color of the 2D and 3D views")
         }
         PanelGroup("Dimensions", hint: "⌥-click: all") {
             groupToggle("Board, horizontal", \.showBoardWidth, in: Self.dimensions)
@@ -136,7 +136,7 @@ struct LayerPanel: View {
     }
 
     /// A layer row: a green check mark activates or deactivates the layer;
-    /// clicking the colour swatch opens the colour picker for it.
+    /// clicking the color swatch opens the color picker for it.
     private func row(_ layer: LayerInfo) -> some View {
         let active = model.isActive(layer.name)
         return HStack(spacing: 10) {
@@ -155,9 +155,9 @@ struct LayerPanel: View {
             .help((active ? "Deactivate \(layer.name)" : "Activate \(layer.name)") + ". ⌥-click for all \(layer.isCopper ? "copper" : "other") layers.")
 
             ColorSwatch(color: model.color(of: layer.name)) { model.setColor($0, for: layer.name) }
-            .help("Choose a colour for \(layer.name)")
+            .help("Choose a color for \(layer.name)")
             .contextMenu {
-                Button("Reset Colour") { model.resetColor(for: layer.name) }
+                Button("Reset Color") { model.resetColor(for: layer.name) }
             }
 
             Button {

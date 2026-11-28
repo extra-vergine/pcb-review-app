@@ -1,6 +1,6 @@
 import Foundation
 
-/// A colour or material a fab offers, for previewing the board.
+/// A color or material a fab offers, for previewing the board.
 public struct FabFinishOption: Identifiable, Hashable, Sendable {
     public var id: String
     public var name: String
@@ -11,7 +11,7 @@ public struct FabFinishOption: Identifiable, Hashable, Sendable {
     public var label: String { "\(name) (\(offeredBy.joined(separator: ", ")))" }
 }
 
-/// Solder mask colours, base materials and copper finishes for the board preview,
+/// Solder mask colors, base materials and copper finishes for the board preview,
 /// as offered on JLCPCB's and PCBWay's order pages. These are only for the look
 /// of the board; the checks do not use them.
 public enum BoardAppearance {
@@ -37,13 +37,13 @@ public enum BoardAppearance {
 
     public static let materialOptions: [FabFinishOption] = [
         .init(id: "fr4", name: "FR-4", color: RGBA(0.75, 0.7, 0.48), offeredBy: both),
-        .init(id: "aluminium", name: "Aluminium core", color: RGBA(0.78, 0.79, 0.8), offeredBy: both),
+        .init(id: "aluminium", name: "Aluminum core", color: RGBA(0.78, 0.79, 0.8), offeredBy: both),
         .init(id: "copper-core", name: "Copper core", color: RGBA(0.78, 0.48, 0.3), offeredBy: both),
         .init(id: "rogers", name: "Rogers (RF laminate)", color: RGBA(0.86, 0.82, 0.72), offeredBy: both),
         .init(id: "flex", name: "Flex (polyimide)", color: RGBA(0.85, 0.55, 0.12), offeredBy: both),
     ]
 
-    /// Copper finish colours by KiCad's `copper_finish` names.
+    /// Copper finish colors by KiCad's `copper_finish` names.
     public static func finishColor(_ finish: String?) -> RGBA {
         let f = (finish ?? "").lowercased()
         if f.contains("enig") || f.contains("gold") { return RGBA(0.86, 0.7, 0.36) }
@@ -51,7 +51,7 @@ public enum BoardAppearance {
         return RGBA(0.78, 0.79, 0.8) // HASL, immersion silver/tin
     }
 
-    /// A colour name as KiCad writes it in the stackup: a name such as `Green`, or `#RRGGBB[AA]`.
+    /// A color name as KiCad writes it in the stackup: a name such as `Green`, or `#RRGGBB[AA]`.
     public static func kicadColor(_ name: String?) -> RGBA? {
         guard let name, !name.isEmpty else { return nil }
         if name.hasPrefix("#") {
@@ -67,13 +67,14 @@ public enum BoardAppearance {
             "red": RGBA(0.62, 0.1, 0.1), "light red": RGBA(0.82, 0.3, 0.3), "red/orange": RGBA(0.8, 0.3, 0.1),
             "blue": RGBA(0.1, 0.22, 0.55), "light blue": RGBA(0.3, 0.5, 0.85), "purple": RGBA(0.33, 0.14, 0.45),
             "yellow": RGBA(0.86, 0.72, 0.12), "white": RGBA(0.92, 0.92, 0.9), "black": RGBA(0.08, 0.08, 0.09),
+            "gray": RGBA(0.5, 0.5, 0.5), "dark gray": RGBA(0.3, 0.3, 0.3), "light gray": RGBA(0.75, 0.75, 0.75),
             "grey": RGBA(0.5, 0.5, 0.5), "dark grey": RGBA(0.3, 0.3, 0.3), "light grey": RGBA(0.75, 0.75, 0.75),
             "not specified": RGBA(0.07, 0.36, 0.18),
         ]
         return table[key]
     }
 
-    /// The colour of an FR-4 style core, from its material name.
+    /// The color of an FR-4 style core, from its material name.
     public static func materialColor(_ material: String?) -> RGBA {
         let m = (material ?? "fr4").lowercased()
         if m.contains("alu") { return materialOptions[1].color }
@@ -84,7 +85,7 @@ public enum BoardAppearance {
 }
 
 public extension Board {
-    /// The top solder mask colour from the stackup, if the file sets one.
+    /// The top solder mask color from the stackup, if the file sets one.
     var fileMaskColor: RGBA? {
         BoardAppearance.kicadColor(stackup.first { $0.name == "F.Mask" }?.color)
     }

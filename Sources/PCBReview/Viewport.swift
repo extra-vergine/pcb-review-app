@@ -3,7 +3,7 @@ import KiCadKit
 
 /// Board-to-screen mapping: scale, offset and optional mirroring per axis.
 struct ViewTransform: Equatable {
-    /// Pixels per millimetre.
+    /// Pixels per millimeter.
     var scale: CGFloat
     /// Screen position of board coordinate (0, 0).
     var offset: CGSize
@@ -25,7 +25,7 @@ struct ViewTransform: Equatable {
         CGAffineTransform(translationX: offset.width, y: offset.height).scaledBy(x: sx, y: sy)
     }
 
-    /// The transform that fits `b` into `size`, centred.
+    /// The transform that fits `b` into `size`, centered.
     static func fitting(_ b: Rect, in size: CGSize, margin: CGFloat = 0.9, flipX: Bool = false, flipY: Bool = false) -> ViewTransform {
         guard size.width > 0, size.height > 0, b.width > 0, b.height > 0 else {
             return ViewTransform(scale: 1, offset: .zero, flipX: flipX, flipY: flipY)
@@ -79,7 +79,7 @@ final class Viewport: ObservableObject {
         transform = t
     }
 
-    /// Zooms around the centre of the canvas (for the keyboard shortcuts).
+    /// Zooms around the center of the canvas (for the keyboard shortcuts).
     func zoomCentered(by factor: CGFloat) {
         zoom(by: factor, at: center)
     }
@@ -90,7 +90,7 @@ final class Viewport: ObservableObject {
         autoFit = auto
     }
 
-    /// Moves the view so that board point `p` is in the centre of the canvas.
+    /// Moves the view so that board point `p` is in the center of the canvas.
     func center(on p: Point) {
         autoFit = false
         let c = center
@@ -104,10 +104,10 @@ final class Viewport: ObservableObject {
         return Rect.enclosing(corners.map(transform.board))
     }
 
-    /// The board point at the centre of the canvas.
+    /// The board point at the center of the canvas.
     var centerPoint: Point { transform.board(center) }
 
-    /// Mirrors the view, keeping the board point at the centre of the canvas in place.
+    /// Mirrors the view, keeping the board point at the center of the canvas in place.
     func setFlip(x: Bool? = nil, y: Bool? = nil) {
         let keep = transform.board(center)
         var t = transform

@@ -104,7 +104,7 @@ struct SettingsView: View {
                 }
                 Section("Rulers") {
                     Picker("Default units", selection: $rulerUnits) {
-                        Text("Millimetres (mm)").tag(LengthUnit.mm.rawValue)
+                        Text("Millimeters (mm)").tag(LengthUnit.mm.rawValue)
                         Text("Inches (in)").tag(LengthUnit.inch.rawValue)
                         Text("Points (pt)").tag(LengthUnit.point.rawValue)
                         Text("Mils (mil)").tag(LengthUnit.mil.rawValue)

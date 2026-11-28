@@ -1,6 +1,6 @@
 import Foundation
 
-/// A triangle mesh with one colour, from a 3D model file.
+/// A triangle mesh with one color, from a 3D model file.
 public struct ModelPart: Sendable {
     public var color: RGBA
     /// x, y, z per vertex, in mm in the model's own frame (x right, y up, z out of the board).

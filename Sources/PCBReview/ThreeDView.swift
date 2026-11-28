@@ -22,7 +22,7 @@ final class ThreeDController: ObservableObject {
     private var componentsKey: String?
     private var loadedURL: URL?
 
-    // Board placement in the scene: board mm → scene metres around the board centre.
+    // Board placement in the scene: board mm → scene meters around the board center.
     private(set) var boardCenter = Point(0, 0)
     private(set) var thickness: Float = 0.0016
     private var boardSize: Float = 0.1
@@ -83,7 +83,7 @@ final class ThreeDController: ObservableObject {
         shadowFloor.isHidden = true
         scene.rootNode.addChildNode(shadowFloor)
 
-        // A floor in the background colour that mirrors the board, fading with distance.
+        // A floor in the background color that mirrors the board, fading with distance.
         let mirror = SCNFloor()
         mirror.reflectivity = 0.3
         mirror.reflectionFalloffStart = 0
@@ -308,8 +308,8 @@ final class ThreeDController: ObservableObject {
             distance = max(orthoDistance, boardSize * 0.05)
             return
         }
-        // Near corners look bigger than far ones, so centring the box in space leaves the picture
-        // off-centre (low, in the isometric view). Centre the projected corners instead.
+        // Near corners look bigger than far ones, so centering the box in space leaves the picture
+        // off-center (low, in the isometric view). Center the projected corners instead.
         var u0 = uc, v0 = vc, d = max(perspectiveDistance, boardSize * 0.05)
         for _ in 0..<24 {
             var minX = Float.infinity, maxX = -Float.infinity, minY = Float.infinity, maxY = -Float.infinity
@@ -332,7 +332,7 @@ final class ThreeDController: ObservableObject {
         }
     }
 
-    /// Looks at the board from `direction` (from the board centre towards the camera).
+    /// Looks at the board from `direction` (from the board center towards the camera).
     func look(from direction: SIMD3<Float>) {
         let d = simd_normalize(direction)
         pitch = asin(max(-1, min(1, d.y)))
@@ -369,7 +369,7 @@ final class ThreeDController: ObservableObject {
         applyCamera()
     }
 
-    /// Centres the view on a board point (mm).
+    /// Centers the view on a board point (mm).
     func center(onBoard p: Point) {
         target = SIMD3(Float((p.x - boardCenter.x) / 1000), thickness, Float((p.y - boardCenter.y) / 1000))
         applyCamera()
@@ -408,10 +408,10 @@ final class ThreeDController: ObservableObject {
 
     private var expandedNode: SCNNode?
     private var expandedKey: String?
-    /// Space between copper layers in the expanded view, metres.
+    /// Space between copper layers in the expanded view, meters.
     static let layerGap: Float = 0.004
 
-    /// Expand layers: each copper layer as its own sheet, a few millimetres apart,
+    /// Expand layers: each copper layer as its own sheet, a few millimeters apart,
     /// with vias and plated holes as barrels between the layers they connect.
     /// The board, components, dimensions and origin are hidden meanwhile.
     private func setExpanded(_ model: BoardModel?) {
@@ -621,7 +621,7 @@ final class ThreeDController: ObservableObject {
 
     // MARK: Rulers
 
-    /// Works out a 2D board-to-screen mapping from the 3D view at the board centre.
+    /// Works out a 2D board-to-screen mapping from the 3D view at the board center.
     func updateRulers() {
         guard let v = mainView, v.bounds.width > 0 else { return }
         let h = v.bounds.height
@@ -872,7 +872,7 @@ enum ComponentModels {
         return Result(node: root, summary: summary, missing: MissingModels(notFound: missingRefs, noModel: noModelRefs))
     }
 
-    /// The model's triangles in scene space, one geometry per colour.
+    /// The model's triangles in scene space, one geometry per color.
     static func node(_ parts: [ModelPart], footprint fp: Footprint, model m: FootprintModel, center c: Point, thickness t: Float) -> SCNNode {
         // As KiCad's 3D viewer and VRML exporter: scale, then rotate by the negated angles
         // about x, then y, then z, then add the offset (mm, y up); the back side turns half

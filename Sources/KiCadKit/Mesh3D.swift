@@ -1,6 +1,6 @@
 import Foundation
 
-/// A small triangle mesh for 3D export. Coordinates are glTF style: metres, Y up.
+/// A small triangle mesh for 3D export. Coordinates are glTF style: meters, Y up.
 public struct Mesh3D: Sendable {
     public struct Primitive: Sendable {
         public var positions: [Float] = []   // x, y, z

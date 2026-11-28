@@ -187,7 +187,7 @@ final class KiCadDRCReportTests: XCTestCase {
 }
 
 final class AppearanceTests: XCTestCase {
-    func testFileColours() {
+    func testFileColors() {
         let b = BoardParserTests.input.board
         XCTAssertEqual(b.fileMaskColor, BoardAppearance.kicadColor("Black"))
         XCTAssertEqual(b.fileSilkColor, BoardAppearance.kicadColor("White"))

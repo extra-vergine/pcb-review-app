@@ -10,7 +10,7 @@ Planned:
 
 ## Layout
 
-- `Sources/KiCadKit`: the reader library (no UI). Parses `.kicad_pcb`, `.kicad_pro` and `.kicad_dru` into a board model in absolute millimetre coordinates.
+- `Sources/KiCadKit`: the reader library (no UI). Parses `.kicad_pcb`, `.kicad_pro` and `.kicad_dru` into a board model in absolute millimeter coordinates.
 - `Sources/kicad-inspect`: a small command line tool that prints a summary of a board.
 - `Sources/PCBReview`: the SwiftUI macOS app (board view, layers, inspector). Built only on macOS.
 - `Tests/KiCadKitTests`: tests against the THRH_Node (Roomy v4) sample board.
@@ -31,10 +31,10 @@ Or open `Package.swift` in Xcode and run the `PCBReview` scheme, then use File �
 Navigation: pinch, ⌘-scroll, ⌘+ (also ⌘ numpad + or ⌘⇧1) / ⌘− to zoom (a mouse wheel zooms directly), two-finger scroll, drag or the arrow keys to pan (Shift moves further), ⌘0 to fit, click to select, Esc to clear the selection.
 
 - Tabs above the board: All active layers, then each copper layer (⌘1, ⌘2, …).
-- Layers: green check marks switch layers on and off; click a colour swatch to change its colour (right-click to reset).
-- View: rulers (⌘R, click a ruler to cycle mm → in → pt → mil, drag from a ruler to place a guide, drag a guide back onto its ruler to remove it, View › Clear All Guides), origin marker (click it to step the origin: file origin, lower left, lower right, centre, upper right, upper left, back to the file origin), Flip X (⇧⌘X) and Flip Y (⇧⌘Y).
+- Layers: green check marks switch layers on and off; click a color swatch to change its color (right-click to reset).
+- View: rulers (⌘R, click a ruler to cycle mm → in → pt → mil, drag from a ruler to place a guide, drag a guide back onto its ruler to remove it, View › Clear All Guides), origin marker (click it to step the origin: file origin, lower left, lower right, center, upper right, upper left, back to the file origin), Flip X (⇧⌘X) and Flip Y (⇧⌘Y).
 - Dimensions on User.Drawings: overall board size and mounting-hole spacing.
-- Left panel: a viewfinder (drag the frame to move the view, double-click for zoom to fit and the default layers), and menus for the origin, the board material and the solder mask colour (the file's, or what JLCPCB and PCBWay offer).
+- Left panel: a viewfinder (drag the frame to move the view, double-click for zoom to fit and the default layers), and menus for the origin, the board material and the solder mask color (the file's, or what JLCPCB and PCBWay offer).
 - 2D / 3D switch above the board. In 3D the viewfinder becomes a view cube: click a face to look from that side, the house returns to the home view, the eye switches between perspective and orthographic.
 - File: Page Setup (⇧⌘P), Print (⌘P), and Export to PDF (true scale), PNG, SVG, HP-GL, GLB and USDZ.
 

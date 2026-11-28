@@ -41,7 +41,7 @@ struct NavigatorView: View {
         }
         .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.3)))
         .help(model.viewMode == .twoD ? "Drag to move the view. Double-click for zoom to fit and the default layers."
-              : "Drag to centre the 3D view on a spot. Double-click for the home view and the default layers.")
+              : "Drag to center the 3D view on a spot. Double-click for the home view and the default layers.")
     }
 
     private func miniTransform(_ size: CGSize) -> ViewTransform? {
@@ -89,7 +89,7 @@ private struct NavigatorFrame: View {
     }
 }
 
-/// A small colour square that opens the system colour panel.
+/// A small color square that opens the system color panel.
 struct ColorSwatch: View {
     let color: Color
     let onChange: (Color) -> Void
@@ -107,7 +107,7 @@ struct ColorSwatch: View {
     }
 }
 
-/// Routes the shared colour panel's changes to the swatch that opened it.
+/// Routes the shared color panel's changes to the swatch that opened it.
 @MainActor
 final class ColorPanelTarget: NSObject {
     static let shared = ColorPanelTarget()

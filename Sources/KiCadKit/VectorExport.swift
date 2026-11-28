@@ -48,12 +48,12 @@ extension Board {
 // MARK: - SVG
 
 public enum SVGExporter {
-    /// An SVG drawing of the board in millimetres (the document is sized in mm).
+    /// An SVG drawing of the board in millimeters (the document is sized in mm).
     public static func svg(board: Board, options o: ExportOptions) -> String {
         let r = board.exportBounds(margin: o.margin)
         let fmtString = "%.\(max(0, min(8, o.decimals)))f"
         let fmt = { (v: Double) in String(format: fmtString, v) }
-        // Flips mirror around the centre of the exported area.
+        // Flips mirror around the center of the exported area.
         let sx = o.flipX ? -1.0 : 1.0, sy = o.flipY ? -1.0 : 1.0
         let cx = r.minX + r.width / 2, cy = r.minY + r.height / 2
         let transform = "translate(\(fmt(cx)) \(fmt(cy))) scale(\(fmt(sx)) \(fmt(sy))) translate(\(fmt(-cx)) \(fmt(-cy)))"
@@ -157,7 +157,7 @@ public enum SVGExporter {
 // MARK: - HP-GL
 
 public enum HPGLExporter {
-    /// Plotter units per millimetre (HP-GL: 1 unit = 0.025 mm).
+    /// Plotter units per millimeter (HP-GL: 1 unit = 0.025 mm).
     public static let unitsPerMM = 40.0
 
     /// An HP-GL/2 plot of the board. Each layer gets its own pen (1–8, reused
@@ -227,7 +227,7 @@ public enum HPGLExporter {
                 for (a, b) in geo.lines { poly([a, b], closed: false) }
                 for tri in geo.arrows { poly(tri, closed: true) }
                 let (x, y) = pu(geo.labelAt)
-                // Character size in cm; DI turns vertical labels; LO4 centres the label on the point.
+                // Character size in cm; DI turns vertical labels; LO4 centers the label on the point.
                 out += d.axis == .vertical ? "DI0,1;" : "DI1,0;"
                 out += "SI0.12,0.16;LO4;PU\(x),\(y);LB\(label)\u{3};\n"
             }

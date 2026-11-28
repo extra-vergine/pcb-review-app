@@ -13,7 +13,7 @@ final class GeometryTests: XCTestCase {
     }
 
     func testArcPointsFollowTheArcInBothDirections() {
-        // The board's top-left corner arc: centre (104, 104), radius 4.
+        // The board's top-left corner arc: center (104, 104), radius 4.
         let s = Point(100, 104), m = Point(101.1716, 101.1716), e = Point(104, 100)
         for (a, b) in [(s, e), (e, s)] {
             let pts = Shapes.arcPoints(start: a, mid: m, end: b)
@@ -22,7 +22,7 @@ final class GeometryTests: XCTestCase {
             XCTAssertEqual(pts.last!.distance(to: b), 0, accuracy: 1e-3)
             for p in pts {
                 XCTAssertEqual(p.distance(to: Point(104, 104)), 4, accuracy: 1e-3)
-                // The quarter arc stays in the top-left quadrant of its centre.
+                // The quarter arc stays in the top-left quadrant of its center.
                 XCTAssertLessThanOrEqual(p.x, 104 + 1e-6)
                 XCTAssertLessThanOrEqual(p.y, 104 + 1e-6)
             }

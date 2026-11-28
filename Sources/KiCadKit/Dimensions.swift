@@ -4,8 +4,8 @@ import Foundation
 public enum LengthUnit: String, CaseIterable, Sendable {
     case mm, inch = "in", point = "pt", mil
 
-    /// Millimetres per unit.
-    public var millimetres: Double {
+    /// Millimeters per unit.
+    public var millimeters: Double {
         switch self {
         case .mm: return 1
         case .inch: return 25.4
@@ -34,10 +34,10 @@ public enum LengthUnit: String, CaseIterable, Sendable {
         }
     }
 
-    public func value(_ millimetres: Double) -> Double { millimetres / self.millimetres }
+    public func value(_ millimeters: Double) -> Double { millimeters / self.millimeters }
 
-    public func format(_ millimetres: Double, withUnit: Bool = true) -> String {
-        let s = String(format: "%.\(decimals)f", value(millimetres))
+    public func format(_ millimeters: Double, withUnit: Bool = true) -> String {
+        let s = String(format: "%.\(decimals)f", value(millimeters))
         return withUnit ? "\(s) \(rawValue)" : s
     }
 }
@@ -86,10 +86,10 @@ public extension Board {
     /// Horizontal ones sit `offset` mm above the outline, vertical ones `offset` mm left of it.
     func mountingHoleDimensions(_ axis: LinearDimension.Axis, offset: Double = 3) -> [LinearDimension] {
         guard let b = outlineBounds else { return [] }
-        let centres = mountingHoles.map(\.position)
+        let centers = mountingHoles.map(\.position)
         func key(_ p: Point) -> Double { axis == .horizontal ? p.x : p.y }
         var stops: [Point] = []
-        for p in centres.sorted(by: { key($0) < key($1) }) {
+        for p in centers.sorted(by: { key($0) < key($1) }) {
             if let last = stops.last, abs(key(last) - key(p)) < 0.01 { continue }
             stops.append(p)
         }
@@ -105,7 +105,7 @@ public extension Board {
 public struct DimensionGeometry: Sendable {
     public var lines: [(Point, Point)] = []
     public var arrows: [[Point]] = []
-    /// Centre of the dimension line; the label sits just above it.
+    /// Center of the dimension line; the label sits just above it.
     public var labelAt: Point
 
     public init(_ d: LinearDimension, arrow: Double) {

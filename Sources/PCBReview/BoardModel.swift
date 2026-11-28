@@ -14,11 +14,11 @@ enum ViewTab: Hashable {
     }
 }
 
-/// A point of the board outline that can serve as the origin: a corner or the centre.
+/// A point of the board outline that can serve as the origin: a corner or the center.
 enum OriginCorner: String, CaseIterable {
-    case lowerLeft = "lower left", lowerRight = "lower right", center = "centre", upperRight = "upper right", upperLeft = "upper left"
+    case lowerLeft = "lower left", lowerRight = "lower right", center = "center", upperRight = "upper right", upperLeft = "upper left"
 
-    /// The cycle is file origin → lower left → lower right → centre → upper right → upper left → file origin;
+    /// The cycle is file origin → lower left → lower right → center → upper right → upper left → file origin;
     /// nil stands for the board file's own origin.
     var next: OriginCorner? {
         switch self {
@@ -54,7 +54,7 @@ enum ViewMode: String, CaseIterable {
     case twoD = "2D", threeD = "3D"
 }
 
-/// Colours for the board preview: solder mask, base material, silkscreen and copper finish.
+/// Colors for the board preview: solder mask, base material, silkscreen and copper finish.
 struct BoardLook: Equatable {
     var mask: RGBA
     var material: RGBA
@@ -160,7 +160,7 @@ final class BoardModel: ObservableObject {
     @Published var showHoleSpacingX = false { didSet { if showHoleSpacingX { activateDrawings() } } }
     @Published var showHoleSpacingY = false { didSet { if showHoleSpacingY { activateDrawings() } } }
 
-    /// Colours the user picked for layers, remembered between launches.
+    /// Colors the user picked for layers, remembered between launches.
     @Published private(set) var customColors: [String: Color] = BoardModel.loadColors()
 
     @Published var selection: BoardItem? {
@@ -197,7 +197,7 @@ final class BoardModel: ObservableObject {
     // MARK: View mode and board look
 
     @Published var viewMode: ViewMode = .twoD
-    /// "file" for the colour in the board file, else a `BoardAppearance.maskOptions` id.
+    /// "file" for the color in the board file, else a `BoardAppearance.maskOptions` id.
     @Published var maskChoice: String = UserDefaults.standard.string(forKey: "maskChoice") ?? "file" {
         didSet {
             UserDefaults.standard.set(maskChoice, forKey: "maskChoice")
@@ -217,7 +217,7 @@ final class BoardModel: ObservableObject {
         }
     }
 
-    /// A colour picked by hand for a silkscreen layer gives way to the Silkscreen menu.
+    /// A color picked by hand for a silkscreen layer gives way to the Silkscreen menu.
     private func clearSilkColors() {
         guard customColors["F.SilkS"] != nil || customColors["B.SilkS"] != nil else { return }
         customColors["F.SilkS"] = nil
@@ -261,7 +261,7 @@ final class BoardModel: ObservableObject {
     static let fileChoice = "file"
     static let autoChoice = "auto"
 
-    /// The colours the board is previewed in.
+    /// The colors the board is previewed in.
     var look: BoardLook {
         let board = input?.board
         let maskOption = BoardAppearance.maskOptions.first { $0.id == maskChoice }
@@ -284,7 +284,7 @@ final class BoardModel: ObservableObject {
                          finish: BoardAppearance.finishColor(board?.copperFinish), hasMask: hasMask)
     }
 
-    /// The mask colour the file sets, for the menu, e.g. "Black".
+    /// The mask color the file sets, for the menu, e.g. "Black".
     var fileMaskName: String { input?.board.stackup.first { $0.name == "F.Mask" }?.color ?? "not set" }
     var fileSilkName: String { input?.board.stackup.first { $0.name == "F.SilkS" }?.color ?? "not set" }
     var fileMaterialName: String { input?.board.fileCoreMaterial ?? "not set" }
@@ -616,7 +616,7 @@ final class BoardModel: ObservableObject {
         return "file origin (\(fileOriginPlace))"
     }
 
-    /// Where the file's own origin sits: a corner or the centre of the board, or its coordinates.
+    /// Where the file's own origin sits: a corner or the center of the board, or its coordinates.
     var fileOriginPlace: String {
         guard let board = input?.board else { return "not set" }
         let o = board.userOrigin
@@ -628,7 +628,7 @@ final class BoardModel: ObservableObject {
         return "at " + units.format(o.x, withUnit: false) + ", " + units.format(o.y)
     }
 
-    /// Moves the origin along the cycle: file origin → lower left → lower right → centre → upper right → upper left → file origin.
+    /// Moves the origin along the cycle: file origin → lower left → lower right → center → upper right → upper left → file origin.
     func cycleOrigin() {
         guard input?.board.outlineBounds != nil else { return }
         if let c = originCorner {
@@ -687,7 +687,7 @@ final class BoardModel: ObservableObject {
         return r
     }
 
-    // MARK: Layer colours
+    // MARK: Layer colors
 
     func color(of layer: String) -> Color {
         if let c = customColors[layer] { return c }
@@ -708,7 +708,7 @@ final class BoardModel: ObservableObject {
         saveColors()
     }
 
-    /// Every listed layer's current colour, for drawing.
+    /// Every listed layer's current color, for drawing.
     var renderColors: [String: Color] {
         Dictionary(uniqueKeysWithValues: layerList.map { ($0.name, color(of: $0.name)) })
     }

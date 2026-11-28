@@ -100,7 +100,7 @@ public struct Pad: Sendable {
     public var number: String
     public var kind: Kind
     public var shape: Shape
-    /// Pad centre in board coordinates.
+    /// Pad center in board coordinates.
     public var position: Point
     /// Absolute orientation in degrees (KiCad stores the footprint rotation already included).
     public var rotation: Double
@@ -210,9 +210,9 @@ public struct BoardText: Sendable {
     public var footprintReference: String?
     /// Font width in mm (KiCad's size is height then width).
     public var width: Double?
-    /// -1 left, 0 centre, 1 right.
+    /// -1 left, 0 center, 1 right.
     public var justifyH: Int = 0
-    /// -1 top, 0 centre, 1 bottom.
+    /// -1 top, 0 center, 1 bottom.
     public var justifyV: Int = 0
     /// Mirrored, as on the bottom side.
     public var mirrored: Bool = false

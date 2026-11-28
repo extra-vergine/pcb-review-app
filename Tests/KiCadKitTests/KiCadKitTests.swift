@@ -50,7 +50,7 @@ final class BoardParserTests: XCTestCase {
     }
 
     func testPadsLandOnTrackEnds() {
-        // Track ends sit on pad centres, so this checks the footprint rotation
+        // Track ends sit on pad centers, so this checks the footprint rotation
         // and translation maths, including on the 22 rotated footprints.
         // The opposite rotation sense matches only 391.
         var padsByNet: [String: [Point]] = [:]
