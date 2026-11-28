@@ -363,8 +363,12 @@ struct MissingModelsStatus: View {
             if model.missingModels?.all.isEmpty == true {
                 Label(s, systemImage: "checkmark.circle.fill")
                     .foregroundStyle(Color(red: 0.2, green: 0.8, blue: 0.3))
+            } else if model.missingModels != nil {
+                // The same red error mark as in Findings.
+                Label(s, systemImage: FindingSeverity.error.symbol)
+                    .foregroundStyle(FindingSeverity.error.color)
             } else {
-                Text(s).foregroundStyle(Color(red: 1, green: 0.4, blue: 0.4))
+                Text(s)
             }
         }
     }
