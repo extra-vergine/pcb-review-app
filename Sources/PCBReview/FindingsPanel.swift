@@ -44,6 +44,11 @@ extension FindingSeverity {
 /// The deterministic check results: KiCad rules and the chosen fab, each in its own section.
 struct FindingsPanel: View {
     @EnvironmentObject var model: BoardModel
+    /// Open groups, by suite and kind.
+    @State private var expanded: Set<String> = []
+    /// How many rows each open group shows.
+    @State private var shown: [String: Int] = [:]
+    static let page = 200
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -126,8 +131,21 @@ struct FindingsPanel: View {
                             .foregroundStyle(.secondary)
                     }
                     ForEach(group.kinds) { k in
-                        DisclosureGroup {
-                            ForEach(k.findings) { f in FindingRow(finding: f) }
+                        let key = "\(group.id)|\(k.kind)"
+                        // Expansion is kept here, not in the row, so it survives list updates; long
+                        // lists show their rows in pages, which keeps opening them quick.
+                        DisclosureGroup(isExpanded: Binding(
+                            get: { expanded.contains(key) },
+                            set: { open in if open { expanded.insert(key) } else { expanded.remove(key) } }
+                        )) {
+                            let limit = shown[key] ?? Self.page
+                            ForEach(k.findings.prefix(limit)) { f in FindingRow(finding: f) }
+                            if k.findings.count > limit {
+                                Button("Show \(min(Self.page, k.findings.count - limit)) more of \(k.findings.count - limit)") {
+                                    shown[key] = limit + Self.page
+                                }
+                                .buttonStyle(.link)
+                            }
                         } label: {
                             HStack {
                                 Text(k.kind.title)
@@ -136,6 +154,10 @@ struct FindingsPanel: View {
                                     .font(.caption.monospacedDigit())
                                     .padding(.horizontal, 6).padding(.vertical, 1)
                                     .background(Capsule().fill(worst(k.findings).color.opacity(0.25)))
+                            }
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                if expanded.contains(key) { expanded.remove(key) } else { expanded.insert(key) }
                             }
                         }
                     }
