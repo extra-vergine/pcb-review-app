@@ -388,15 +388,4 @@ public enum ModelConversion {
         let name = modelPath.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init) ?? modelPath
         return (name as NSString).deletingPathExtension.lowercased()
     }
-
-    /// The unit (mm per file unit) that makes models match their footprints best,
-    /// from the ratios of raw model size to footprint body size.
-    public static func bestUnit(ratios: [Double]) -> Float {
-        let r = ratios.filter { $0 > 0 && $0.isFinite }.sorted()
-        guard !r.isEmpty else { return VRMLReader.kicadUnitMM }
-        let median = r[r.count / 2]
-        let units: [Double] = [2.54, 1, 25.4, 0.1, 1000]
-        let best = units.min { abs(log($0 * median)) < abs(log($1 * median)) } ?? 2.54
-        return Float(best)
-    }
 }

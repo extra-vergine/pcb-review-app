@@ -256,9 +256,5 @@ final class ModelTests: XCTestCase {
         let args = ModelConversion.arguments(board: URL(fileURLWithPath: "/b/x.kicad_pcb"), folder: URL(fileURLWithPath: "/c"))
         XCTAssertEqual(Array(args.prefix(3)), ["pcb", "export", "vrml"])
         XCTAssertTrue(args.contains("--models-dir"))
-        // Raw model sizes about 0.4 of the footprint: 0.1 inch units.
-        XCTAssertEqual(ModelConversion.bestUnit(ratios: [0.38, 0.41, 0.4]), 2.54)
-        XCTAssertEqual(ModelConversion.bestUnit(ratios: [1.05, 0.9]), 1)
-        XCTAssertEqual(ModelConversion.bestUnit(ratios: []), 2.54)
     }
 }

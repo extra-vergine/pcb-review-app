@@ -764,21 +764,8 @@ enum ComponentModels {
             hint = " (" + first + " uses a path variable this Mac does not define)"
         }
 
-        // Converted models: find the file unit by comparing model and footprint sizes.
-        var raw: [URL: [ModelPart]] = [:]
-        var ratios: [Double] = []
-        for fp in footprints {
-            guard let body = ComponentBody(fp) else { continue }
-            for m in fp.models where !m.hidden && direct[m.path] == nil {
-                guard let url = converted[ModelConversion.key(for: m.path)] else { continue }
-                if raw[url] == nil { raw[url] = (try? VRMLReader.read(contentsOf: url, unit: 1)) ?? [] }
-                if let parts = raw[url], let e = extent(parts), m.scale.x > 0 {
-                    ratios.append(e / max(body.width, body.height) * m.scale.x)
-                }
-            }
-        }
-        let unit = ModelConversion.bestUnit(ratios: ratios)
-
+        // kicad-cli writes the converted models in KiCad's VRML unit (0.1 inch), like the
+        // .wrl files in KiCad's libraries, so both are read the same way.
         var cache: [URL: [ModelPart]] = [:]
         var found = 0, boxes = 0, withoutModel = 0
         for fp in footprints {
@@ -790,14 +777,9 @@ enum ComponentModels {
             }
             var placed = false
             for m in fp.models where !m.hidden {
-                var parts: [ModelPart] = []
-                if let url = direct[m.path] {
-                    if cache[url] == nil { cache[url] = (try? VRMLReader.read(contentsOf: url)) ?? [] }
-                    parts = cache[url] ?? []
-                } else if let url = converted[ModelConversion.key(for: m.path)] {
-                    if cache[url] == nil { cache[url] = scaled(raw[url] ?? [], by: unit) }
-                    parts = cache[url] ?? []
-                }
+                guard let url = direct[m.path] ?? converted[ModelConversion.key(for: m.path)] else { continue }
+                if cache[url] == nil { cache[url] = (try? VRMLReader.read(contentsOf: url)) ?? [] }
+                let parts = cache[url] ?? []
                 guard !parts.isEmpty else { continue }
                 root.addChildNode(node(parts, footprint: fp, model: m, center: c, thickness: t))
                 placed = true
@@ -826,35 +808,17 @@ enum ComponentModels {
         return Result(node: root, summary: summary)
     }
 
-    /// The larger of a model's X and Y sizes, in file units.
-    static func extent(_ parts: [ModelPart]) -> Double? {
-        var minX = Float.infinity, maxX = -Float.infinity, minY = Float.infinity, maxY = -Float.infinity
-        for p in parts {
-            for k in stride(from: 0, to: p.positions.count - 2, by: 3) {
-                minX = min(minX, p.positions[k]); maxX = max(maxX, p.positions[k])
-                minY = min(minY, p.positions[k + 1]); maxY = max(maxY, p.positions[k + 1])
-            }
-        }
-        guard minX < maxX || minY < maxY else { return nil }
-        return Double(max(maxX - minX, maxY - minY))
-    }
-
-    static func scaled(_ parts: [ModelPart], by unit: Float) -> [ModelPart] {
-        parts.map { p in
-            var q = p
-            q.positions = p.positions.map { $0 * unit }
-            return q
-        }
-    }
-
     /// The model's triangles in scene space, one geometry per colour.
     static func node(_ parts: [ModelPart], footprint fp: Footprint, model m: FootprintModel, center c: Point, thickness t: Float) -> SCNNode {
-        func rad(_ d: Double) -> Float { Float(d * .pi / 180) }
+        // As KiCad's 3D viewer and VRML exporter: scale, then rotate by the negated angles
+        // about x, then y, then z, then add the offset (mm, y up); the back side turns half
+        // about x; then the footprint's own rotation and position.
+        func rad(_ d: Double) -> Float { Float(-d * .pi / 180) }
         let rx = simd_quatf(angle: rad(m.rotation.x), axis: SIMD3(1, 0, 0))
         let ry = simd_quatf(angle: rad(m.rotation.y), axis: SIMD3(0, 1, 0))
         let rz = simd_quatf(angle: rad(m.rotation.z), axis: SIMD3(0, 0, 1))
         let modelRotation = rz * ry * rx
-        let fpRotation = simd_quatf(angle: rad(fp.rotation), axis: SIMD3(0, 0, 1))
+        let fpRotation = simd_quatf(angle: Float(fp.rotation * .pi / 180), axis: SIMD3(0, 0, 1))
         let scale = SIMD3<Float>(Float(m.scale.x), Float(m.scale.y), Float(m.scale.z))
         let offset = SIMD3<Float>(Float(m.offset.x), Float(m.offset.y), Float(m.offset.z))
         let bottom = fp.isBottom
