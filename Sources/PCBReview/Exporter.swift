@@ -371,6 +371,9 @@ enum Exporter {
             let thickness = Float((board.thickness ?? 1.6) / 1000)
             components = ComponentModels.build(board: board, boardURL: url, cli: BoardModel.kicadCLI,
                                                center: center, thickness: thickness) { _ in }.node
+            // The red marks for missing models are for the screen only.
+            components?.childNodes(passingTest: { n, _ in n.name == ComponentModels.missingMarkerName })
+                .forEach { $0.removeFromParentNode() }
         }
         return (mesh, textures, components)
     }

@@ -125,6 +125,11 @@ final class BoardModel: ObservableObject {
         didSet { if expandLayers && viewMode != .threeD { viewMode = .threeD } }
     }
     /// A reflection of the board on the ground in the 3D view.
+    /// Red marks on parts whose board entry names a 3D model that could not be found or converted.
+    @Published var markMissingModels = false { didSet { if markMissingModels { findMissingModels() } } }
+    /// References of those parts, once known (from the 3D view, or looked up for the 2D view).
+    @Published var missingModels: Set<String>?
+    private var lookingForModels: URL?
     @Published var showReflection = AppSettings.flag(AppSettings.reflectionDefault, default: false)
     @Published var units: LengthUnit = LengthUnit(rawValue: UserDefaults.standard.string(forKey: AppSettings.rulerUnits) ?? "") ?? .mm
 
@@ -363,6 +368,8 @@ final class BoardModel: ObservableObject {
             self.drcFindings = nil
             self.drcStatus = nil
             runChecks()
+            self.missingModels = nil
+            if markMissingModels { findMissingModels() }
             NSDocumentController.shared.noteNewRecentDocumentURL(url)
         } catch {
             errorMessage = "\(url.lastPathComponent): \(error)"
@@ -386,6 +393,21 @@ final class BoardModel: ObservableObject {
         selectedFindingID = nil
         drcFindings = nil
         drcStatus = nil
+        missingModels = nil
+    }
+
+    /// Looks up which parts have a missing 3D model, for the marks in the 2D view.
+    func findMissingModels() {
+        guard missingModels == nil, let input, let url, lookingForModels != url else { return }
+        lookingForModels = url
+        let board = input.board, cli = BoardModel.kicadCLI
+        Task.detached(priority: .utility) {
+            let result = ComponentModels.build(board: board, boardURL: url, cli: cli, center: Point(0, 0), thickness: 0) { _ in }
+            await MainActor.run {
+                if self.url == url, self.missingModels == nil { self.missingModels = Set(result.missing) }
+                if self.lookingForModels == url { self.lookingForModels = nil }
+            }
+        }
     }
 
     func isActive(_ layer: String) -> Bool { visibleLayers.contains(layer) }

@@ -150,7 +150,17 @@ struct BoardCanvasView: View {
         let inset = model.showRulers ? Self.rulerSize : 0
         let findings = model.sidePanel == .findings ? model.orderedFindings : []
         let selectedFinding = model.selectedFinding
+        let missing = model.markMissingModels ? (model.missingModels ?? []) : []
+        let missingBodies = missing.isEmpty ? [] : (model.input?.board.footprints ?? [])
+            .filter { missing.contains($0.reference) }.compactMap(ComponentBody.init)
         return Canvas { ctx, size in
+            for body in missingBodies {
+                var p = Path()
+                p.addLines(body.corners.map { t.screen($0) })
+                p.closeSubpath()
+                ctx.fill(p, with: .color(.red.opacity(0.25)))
+                ctx.stroke(p, with: .color(.red), lineWidth: 2)
+            }
             FindingRenderer.draw(findings, selected: selectedFinding, in: ctx, transform: t)
             GuideRenderer.draw(guides, in: ctx, size: size, transform: t, origin: guideOrigin, units: units, inset: inset)
             BoardRenderer.drawOverlay(in: ctx, transform: t, origin: origin, dimensions: dims,

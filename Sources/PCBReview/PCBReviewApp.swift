@@ -310,6 +310,7 @@ struct ThreeDArea: View {
         .onChange(of: model.units) { _ in controller.load(model) }
         .onChange(of: model.backgroundColor) { _ in controller.load(model) }
         .onChange(of: model.showBackground) { _ in controller.load(model) }
+        .onChange(of: model.markMissingModels) { on in controller.setMarkMissing(on) }
     }
 }
 

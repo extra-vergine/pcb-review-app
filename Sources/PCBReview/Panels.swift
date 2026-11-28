@@ -94,6 +94,8 @@ struct LayerPanel: View {
                 .help("A reflection of the board on the ground in the 3D view")
             groupToggle("Expand layers (3D)", \.expandLayers, in: Self.showHide)
                 .help("Pulls the copper layers apart in 3D, with vias as barrels, to see how they run from layer to layer")
+            groupToggle("Mark missing 3D models", \.markMissingModels, in: Self.showHide)
+                .help("Red marks on parts whose board file names a 3D model that was not found or could not be converted")
             HStack(spacing: 8) {
                 Toggle("Background", isOn: $model.showBackground)
                     .help("Off for no background (transparent), on screen and in the exports")
@@ -113,7 +115,7 @@ struct LayerPanel: View {
     }
 
     static let elements: [ReferenceWritableKeyPath<BoardModel, Bool>] = [\.showComponents, \.showVias, \.showZoneFills]
-    static let showHide: [ReferenceWritableKeyPath<BoardModel, Bool>] = [\.showRulers, \.showOrigin, \.showShadow, \.showReflection, \.expandLayers]
+    static let showHide: [ReferenceWritableKeyPath<BoardModel, Bool>] = [\.showRulers, \.showOrigin, \.showShadow, \.showReflection, \.expandLayers, \.markMissingModels]
     static let dimensions: [ReferenceWritableKeyPath<BoardModel, Bool>] =
         [\.showBoardWidth, \.showBoardHeight, \.showHoleSpacingX, \.showHoleSpacingY]
 

@@ -173,6 +173,14 @@ final class ThreeDController: ObservableObject {
                       color: NSColor(model.color(of: BoardModel.drawingsLayer)))
         setBackground(model.showBackground ? NSColor(model.backgroundColor) : .clear)
         setExpanded(model.expandLayers ? model : nil)
+        setMarkMissing(model.markMissingModels)
+    }
+
+    /// Shows or hides the red shells around parts whose 3D model is missing.
+    func setMarkMissing(_ on: Bool) {
+        componentsNode?.enumerateChildNodes { node, _ in
+            if node.name == ComponentModels.missingMarkerName { node.isHidden = !on }
+        }
     }
 
     private func loadComponents(_ model: BoardModel) {
@@ -197,6 +205,8 @@ final class ThreeDController: ObservableObject {
                 self.componentsNode = result.node
                 result.node.isHidden = !model.showComponents || model.expandLayers
                 self.modelStatus = result.summary
+                model.missingModels = Set(result.missing)
+                self.setMarkMissing(model.markMissingModels)
             }
         }
     }
@@ -688,6 +698,8 @@ enum ComponentModels {
     struct Result: @unchecked Sendable {
         let node: SCNNode
         let summary: String
+        /// References of parts whose named 3D model could not be found or converted.
+        let missing: [String]
     }
 
     static func build(board: Board, boardURL: URL, cli: String?, center c: Point, thickness t: Float,
@@ -768,6 +780,7 @@ enum ComponentModels {
         // .wrl files in KiCad's libraries, so both are read the same way.
         var cache: [URL: [ModelPart]] = [:]
         var found = 0, boxes = 0, withoutModel = 0
+        var missingRefs: [String] = []
         for fp in footprints {
             // Like KiCad, draw nothing for a footprint whose board entry names no 3D model
             // (test points, mounting holes, …); only its pads and silkscreen show.
@@ -784,9 +797,15 @@ enum ComponentModels {
                 root.addChildNode(node(parts, footprint: fp, model: m, center: c, thickness: t))
                 placed = true
             }
-            if placed { found += 1 } else if let box = box(for: fp, center: c, thickness: t) {
-                root.addChildNode(box)
-                boxes += 1
+            if placed {
+                found += 1
+            } else {
+                missingRefs.append(fp.reference)
+                if let box = box(for: fp, center: c, thickness: t) {
+                    box.addChildNode(missingMarker(for: box))
+                    root.addChildNode(box)
+                    boxes += 1
+                }
             }
         }
         var summary = "\(found) component models"
@@ -805,7 +824,7 @@ enum ComponentModels {
             let names = unresolved.prefix(4).joined(separator: ", ") + (unresolved.count > 4 ? " and \(unresolved.count - 4) more" : "")
             summary += ". Not found: " + names + hint
         }
-        return Result(node: root, summary: summary)
+        return Result(node: root, summary: summary, missing: missingRefs)
     }
 
     /// The model's triangles in scene space, one geometry per colour.
@@ -865,6 +884,25 @@ enum ComponentModels {
     }
 
     /// A plain box for a footprint without a model, with a height guessed from its library name.
+    static let missingMarkerName = "missing-model-marker"
+
+    /// A glowing red shell around a stand-in box, shown with "Mark missing 3D models".
+    static func missingMarker(for box: SCNNode) -> SCNNode {
+        guard let b = box.geometry as? SCNBox else { return SCNNode() }
+        let pad: CGFloat = 0.0003
+        let shell = SCNBox(width: b.width + pad, height: b.height + pad, length: b.length + pad, chamferRadius: 0.0001)
+        let m = SCNMaterial()
+        m.lightingModel = .constant
+        m.diffuse.contents = NSColor(srgbRed: 1, green: 0.1, blue: 0.1, alpha: 1)
+        m.transparency = 0.55
+        m.isDoubleSided = true
+        shell.materials = [m]
+        let n = SCNNode(geometry: shell)
+        n.name = missingMarkerName
+        n.isHidden = true
+        return n
+    }
+
     static func box(for fp: Footprint, center c: Point, thickness t: Float) -> SCNNode? {
         guard let body = ComponentBody(fp) else { return nil }
         let lib = fp.libraryID.lowercased()
