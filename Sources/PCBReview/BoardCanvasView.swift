@@ -18,6 +18,7 @@ struct BoardCanvasView: View {
                 boardCanvas
                 overlayCanvas
                     .allowsHitTesting(false)
+                missingModelMarks
                 EventCaptureView(
                     onClick: handleClick,
                     onDrag: { viewport.pan(by: $0) },
@@ -139,6 +140,31 @@ struct BoardCanvasView: View {
         }
     }
 
+    /// Red marks on parts with a missing 3D model, flashing twice a second so they stand out
+    /// on any layer colour. Only this layer redraws while they flash.
+    @ViewBuilder private var missingModelMarks: some View {
+        let missing = model.markMissingModels ? (model.missingModels?.all ?? []) : []
+        if !missing.isEmpty {
+            let bodies = (model.input?.board.footprints ?? []).filter { missing.contains($0.reference) }.compactMap(ComponentBody.init)
+            let t = viewport.transform
+            TimelineView(.periodic(from: .now, by: 0.5)) { timeline in
+                let on = Int(timeline.date.timeIntervalSinceReferenceDate * 2) % 2 == 0
+                Canvas { ctx, _ in
+                    guard on else { return }
+                    for body in bodies {
+                        var p = Path()
+                        p.addLines(body.corners.map { t.screen($0) })
+                        p.closeSubpath()
+                        ctx.fill(p, with: .color(.red.opacity(0.45)))
+                        ctx.stroke(p, with: .color(.white), lineWidth: 4)
+                        ctx.stroke(p, with: .color(.red), lineWidth: 2)
+                    }
+                }
+            }
+            .allowsHitTesting(false)
+        }
+    }
+
     private var overlayCanvas: some View {
         let dims = model.dimensions
         let units = model.units
@@ -150,17 +176,7 @@ struct BoardCanvasView: View {
         let inset = model.showRulers ? Self.rulerSize : 0
         let findings = model.sidePanel == .findings ? model.orderedFindings : []
         let selectedFinding = model.selectedFinding
-        let missing = model.markMissingModels ? (model.missingModels?.all ?? []) : []
-        let missingBodies = missing.isEmpty ? [] : (model.input?.board.footprints ?? [])
-            .filter { missing.contains($0.reference) }.compactMap(ComponentBody.init)
         return Canvas { ctx, size in
-            for body in missingBodies {
-                var p = Path()
-                p.addLines(body.corners.map { t.screen($0) })
-                p.closeSubpath()
-                ctx.fill(p, with: .color(.red.opacity(0.25)))
-                ctx.stroke(p, with: .color(.red), lineWidth: 2)
-            }
             FindingRenderer.draw(findings, selected: selectedFinding, in: ctx, transform: t)
             GuideRenderer.draw(guides, in: ctx, size: size, transform: t, origin: guideOrigin, units: units, inset: inset)
             BoardRenderer.drawOverlay(in: ctx, transform: t, origin: origin, dimensions: dims,

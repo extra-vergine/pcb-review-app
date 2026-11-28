@@ -179,7 +179,13 @@ final class ThreeDController: ObservableObject {
     /// Shows or hides the red shells around parts whose 3D model is missing.
     func setMarkMissing(_ on: Bool) {
         componentsNode?.enumerateChildNodes { node, _ in
-            if node.name == ComponentModels.missingMarkerName { node.isHidden = !on }
+            guard node.name == ComponentModels.missingMarkerName else { return }
+            // Flash on and off, as in 2D.
+            node.removeAction(forKey: "flash")
+            node.isHidden = !on
+            if on {
+                node.runAction(.repeatForever(.sequence([.wait(duration: 0.5), .hide(), .wait(duration: 0.5), .unhide()])), forKey: "flash")
+            }
         }
     }
 
