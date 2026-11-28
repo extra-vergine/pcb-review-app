@@ -127,8 +127,22 @@ final class BoardModel: ObservableObject {
     /// A reflection of the board on the ground in the 3D view.
     /// Red marks on parts whose board entry names a 3D model that could not be found or converted.
     @Published var markMissingModels = false { didSet { if markMissingModels { findMissingModels() } } }
-    /// References of those parts, once known (from the 3D view, or looked up for the 2D view).
-    @Published var missingModels: Set<String>?
+    /// Those parts, once known (from the 3D view, or looked up for the 2D view).
+    @Published var missingModels: MissingModels?
+
+    /// What the marks show, for the status line while marking is on.
+    var missingModelsStatus: String? {
+        guard markMissingModels, input != nil else { return nil }
+        guard let m = missingModels else { return "Looking for missing 3D models…" }
+        func list(_ refs: [String]) -> String {
+            let sorted = refs.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+            return sorted.prefix(6).joined(separator: ", ") + (sorted.count > 6 ? " and \(sorted.count - 6) more" : "")
+        }
+        var parts: [String] = []
+        if !m.notFound.isEmpty { parts.append("model not found: " + list(m.notFound)) }
+        if !m.noModel.isEmpty { parts.append("no model in the board file: " + list(m.noModel)) }
+        return parts.isEmpty ? "All 3D models found" : "Marked in red, " + parts.joined(separator: "; ")
+    }
     private var lookingForModels: URL?
     @Published var showReflection = AppSettings.flag(AppSettings.reflectionDefault, default: false)
     @Published var units: LengthUnit = LengthUnit(rawValue: UserDefaults.standard.string(forKey: AppSettings.rulerUnits) ?? "") ?? .mm
@@ -404,7 +418,7 @@ final class BoardModel: ObservableObject {
         Task.detached(priority: .utility) {
             let result = ComponentModels.build(board: board, boardURL: url, cli: cli, center: Point(0, 0), thickness: 0) { _ in }
             await MainActor.run {
-                if self.url == url, self.missingModels == nil { self.missingModels = Set(result.missing) }
+                if self.url == url, self.missingModels == nil { self.missingModels = result.missing }
                 if self.lookingForModels == url { self.lookingForModels = nil }
             }
         }
@@ -782,4 +796,13 @@ final class BoardModel: ObservableObject {
         guard let board = input?.board, let item = selection, let scene else { highlight = nil; return }
         highlight = NetHighlight(net: board.net(of: item), item: item, board: board, scene: scene)
     }
+}
+
+/// Parts the 3D view could not show with a real model, by reference.
+struct MissingModels: Equatable {
+    /// The board entry names a model, but the file was not found or could not be converted.
+    var notFound: [String]
+    /// The board entry names no model at all (test points, …).
+    var noModel: [String]
+    var all: Set<String> { Set(notFound + noModel) }
 }

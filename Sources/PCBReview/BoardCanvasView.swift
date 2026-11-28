@@ -150,7 +150,7 @@ struct BoardCanvasView: View {
         let inset = model.showRulers ? Self.rulerSize : 0
         let findings = model.sidePanel == .findings ? model.orderedFindings : []
         let selectedFinding = model.selectedFinding
-        let missing = model.markMissingModels ? (model.missingModels ?? []) : []
+        let missing = model.markMissingModels ? (model.missingModels?.all ?? []) : []
         let missingBodies = missing.isEmpty ? [] : (model.input?.board.footprints ?? [])
             .filter { missing.contains($0.reference) }.compactMap(ComponentBody.init)
         return Canvas { ctx, size in
@@ -187,6 +187,9 @@ struct BoardCanvasView: View {
             }
             if let net = model.highlight?.net {
                 Text("Net: \(net)")
+            }
+            if let s = model.missingModelsStatus {
+                Text(s).foregroundStyle(Color(red: 1, green: 0.55, blue: 0.55))
             }
         }
         .font(.system(size: 11).monospacedDigit())

@@ -205,7 +205,7 @@ final class ThreeDController: ObservableObject {
                 self.componentsNode = result.node
                 result.node.isHidden = !model.showComponents || model.expandLayers
                 self.modelStatus = result.summary
-                model.missingModels = Set(result.missing)
+                model.missingModels = result.missing
                 self.setMarkMissing(model.markMissingModels)
             }
         }
@@ -698,8 +698,8 @@ enum ComponentModels {
     struct Result: @unchecked Sendable {
         let node: SCNNode
         let summary: String
-        /// References of parts whose named 3D model could not be found or converted.
-        let missing: [String]
+        /// Parts whose named 3D model could not be found or converted, and parts with no model line.
+        let missing: MissingModels
     }
 
     static func build(board: Board, boardURL: URL, cli: String?, center c: Point, thickness t: Float,
@@ -780,12 +780,14 @@ enum ComponentModels {
         // .wrl files in KiCad's libraries, so both are read the same way.
         var cache: [URL: [ModelPart]] = [:]
         var found = 0, boxes = 0, withoutModel = 0
-        var missingRefs: [String] = []
+        var missingRefs: [String] = [], noModelRefs: [String] = []
         for fp in footprints {
             // Like KiCad, draw nothing for a footprint whose board entry names no 3D model
             // (test points, mounting holes, …); only its pads and silkscreen show.
             guard fp.models.contains(where: { !$0.hidden }) else {
                 withoutModel += 1
+                noModelRefs.append(fp.reference)
+                if let mark = flatMarker(for: fp, center: c, thickness: t) { root.addChildNode(mark) }
                 continue
             }
             var placed = false
@@ -824,7 +826,7 @@ enum ComponentModels {
             let names = unresolved.prefix(4).joined(separator: ", ") + (unresolved.count > 4 ? " and \(unresolved.count - 4) more" : "")
             summary += ". Not found: " + names + hint
         }
-        return Result(node: root, summary: summary, missing: missingRefs)
+        return Result(node: root, summary: summary, missing: MissingModels(notFound: missingRefs, noModel: noModelRefs))
     }
 
     /// The model's triangles in scene space, one geometry per colour.
@@ -901,6 +903,21 @@ enum ComponentModels {
         n.name = missingMarkerName
         n.isHidden = true
         return n
+    }
+
+    /// A thin red slab on the board over a part whose board entry names no 3D model.
+    static func flatMarker(for fp: Footprint, center c: Point, thickness t: Float) -> SCNNode? {
+        guard let body = ComponentBody(fp) else { return nil }
+        let h = 0.0002
+        let slab = SCNBox(width: CGFloat(body.width / 1000), height: CGFloat(h), length: CGFloat(body.height / 1000), chamferRadius: 0)
+        // Named by the part, so a click on the mark opens it in the Inspector.
+        let holder = SCNNode()
+        holder.name = fp.reference
+        holder.addChildNode(missingMarker(for: SCNNode(geometry: slab)))
+        let y = fp.isBottom ? -Float(h / 2) : t + Float(h / 2)
+        holder.simdPosition = SIMD3(Float((body.center.x - c.x) / 1000), y, Float((body.center.y - c.y) / 1000))
+        holder.simdEulerAngles = SIMD3(0, Float(fp.rotation * .pi / 180), 0)
+        return holder
     }
 
     static func box(for fp: Footprint, center c: Point, thickness t: Float) -> SCNNode? {

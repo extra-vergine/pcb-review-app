@@ -272,6 +272,7 @@ struct ThreeDArea: View {
                     Text("Rulers are exact in the top view with the orthographic camera (eye button).")
                 }
                 if let s = controller.modelStatus { Text(s) }
+                if let s = model.missingModelsStatus { Text(s).foregroundStyle(.red) }
             }
             .font(.system(size: 11))
             .padding(.horizontal, 8).padding(.vertical, 4)
