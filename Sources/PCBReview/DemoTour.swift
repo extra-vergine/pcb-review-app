@@ -80,12 +80,17 @@ final class DemoTour {
 
     private func componentWithDatasheet() -> String? {
         let fps = model.input?.board.footprints ?? []
-        let preferred = fps.first { fp in
-            let d = fp.properties["Datasheet"] ?? ""
-            return d.hasPrefix("http") && (fp.reference.hasPrefix("U"))
-        } ?? fps.first { ($0.properties["Datasheet"] ?? "").hasPrefix("http") }
-        return preferred?.reference
+        func hasSheet(_ fp: Footprint) -> Bool {
+            let d = (fp.properties["Datasheet"] ?? "").trimmingCharacters(in: .whitespaces)
+            return !d.isEmpty && d != "~"
+        }
+        let pick = fps.first { hasSheet($0) && $0.reference.hasPrefix("U") }
+            ?? fps.first(where: hasSheet)
+            ?? fps.first { $0.reference.hasPrefix("U") } ?? fps.first
+        log("inspector-component \(pick?.reference ?? "none")")
+        return pick?.reference
     }
+    private var savedFab: String?
 
     private func run() {
         NSCursor.hide()
@@ -100,13 +105,15 @@ final class DemoTour {
             ("3d-home", 6.0, { [self] in
                 model.showShadow = false; model.showReflection = false
                 model.viewMode = .threeD; threeD.home(animated: true); orbit(40) }),
-            ("3d-models-closeup", 5.0, { [self] in threeD.zoom(by: 1.8); orbit(30, 0) }),
+            ("3d-models-closeup", 5.0, { [self] in threeD.zoom(by: 0.45); orbit(30, 0) }),
             ("3d-expand-layers", 7.0, { [self] in threeD.home(animated: true); model.expandLayers = true; orbit(45, 0) }),
             ("3d-expand-off", 1.5, { [self] in model.expandLayers = false }),
             ("3d-shadow-reflection", 7.0, { [self] in model.showShadow = true; model.showReflection = true; threeD.home(animated: true); orbit(-40, 0) }),
             ("3d-mark-missing", 6.0, { [self] in orbit(25, 0); model.markMissingModels = true }),
             ("3d-mark-missing-off", 1.0, { [self] in model.markMissingModels = false; orbit(0, 0) }),
-            ("findings-panel", 2.5, { [self] in model.viewMode = .twoD; model.sidePanel = .findings; model.fitRequest += 1 }),
+            ("findings-panel", 3.5, { [self] in
+                savedFab = model.fabProfileID; model.fabProfileID = "jlcpcb"
+                model.viewMode = .twoD; model.sidePanel = .findings; model.fitRequest += 1 }),
             ("finding-1", 2.0, { [self] in model.stepFinding(by: 1) }),
             ("finding-2", 2.0, { [self] in model.stepFinding(by: 1) }),
             ("finding-3", 2.0, { [self] in model.stepFinding(by: 1) }),
@@ -119,14 +126,14 @@ final class DemoTour {
                 NSWorkspace.shared.open(url) }),
             ("inspector", 5.0, { [self] in
                 NSApp.activate(ignoringOtherApps: true)
-                model.selectComponent(reference: componentWithDatasheet()) }),
+                model.selectComponent(reference: componentWithDatasheet()); model.sidePanel = .inspector }),
             ("export-usdz", 0.5, { [self] in model.viewMode = .threeD; threeD.home(animated: false); orbit(30, 0) }),
-            ("export-usdz-panel", 4.0, { [self] in showExportPanel(.usd, seconds: 3.5) }),
-            ("export-glb-panel", 4.0, { [self] in showExportPanel(.glb, seconds: 3.5) }),
+            ("export-usdz-panel", 0.3, { [self] in showExportPanel(.usd, seconds: 3.5) }),
+            ("export-glb-panel", 0.3, { [self] in showExportPanel(.glb, seconds: 3.5) }),
             ("end-hero", 8.0, { [self] in
                 model.selection = nil; model.showShadow = true; model.showReflection = true
                 threeD.home(animated: true); orbit(20, 0) }),
-            ("done", 0.5, { [self] in orbit(0, 0); NSCursor.unhide() }),
+            ("done", 0.5, { [self] in orbit(0, 0); NSCursor.unhide(); if let f = savedFab { model.fabProfileID = f } }),
         ]
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { self.next(0) }
     }
