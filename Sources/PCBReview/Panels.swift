@@ -17,8 +17,11 @@ struct LayerPanel: View {
             }
             VStack(spacing: 6) {
                 Button { model.toggleMeasuring() } label: {
-                    Label(model.measuring ? "Measuring… (Esc to end)" : "Measure", systemImage: "ruler")
-                        .frame(maxWidth: .infinity)
+                    HStack(spacing: 6) {
+                        Image(systemName: "ruler").font(.system(size: 16))
+                        Text(model.measuring ? "Measuring… (Esc to end)" : "Measure")
+                    }
+                    .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
                 .tint(model.measuring ? .accentColor : nil)
