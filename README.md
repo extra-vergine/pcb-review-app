@@ -49,7 +49,7 @@ Checked: copper clearance (tracks, pads, vias, zone fills), hole to copper, hole
 
 - **KiCad DRC cross-check**: the "Cross-check with KiCad DRC" button runs `kicad-cli pcb drc` (from KiCad in /Applications) on the same file and lists its violations, unconnected items and parity problems in a third section, so the two can be compared.
 
-Click a finding to zoom to it. Checks › Next / Previous Finding (⌘] / ⌘[), Run Checks Again (⇧⌘K), Copy Findings as Text (⇧⌘C).
+Click a finding to zoom to it. Checks › Next / Previous Finding (⌘] / ⌘[), Run Tests Again (⇧⌘K, KiCad DRC included), Copy Findings as Text (⇧⌘C).
 
 ```sh
 swift run kicad-inspect board.kicad_pcb --check jlcpcb   # or pcbway, or kicad
