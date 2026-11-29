@@ -708,21 +708,59 @@ struct LayerTypeLabel: View {
     let type: String
     var compact = false
 
+    private var font: NSFont { NSFont.preferredFont(forTextStyle: compact ? .caption1 : .callout) }
+
+    private static func text(_ type: String, compact: Bool) -> String {
+        compact && type == "power" ? "Power" : LayerTypeStyle.title(type)
+    }
+
+    /// All tags of one size get the width of the widest, so they line up.
+    private var tagWidth: CGFloat {
+        let f = font
+        let widest = ["signal", "power", "mixed", "jumper"]
+            .map { (Self.text($0, compact: compact) as NSString).size(withAttributes: [.font: f]).width }
+            .max() ?? 40
+        return ceil(widest + f.pointSize * 1.25 + 4)
+    }
+
     var body: some View {
         HStack(spacing: 3) {
-            Image(systemName: LayerTypeStyle.symbol(type))
-            Text(compact && type == "power" ? "Power" : LayerTypeStyle.title(type))
+            if type == "signal" {
+                // SF Symbols has no plain sine wave, so it is drawn.
+                SineWave()
+                    .stroke(style: StrokeStyle(lineWidth: max(1.2, font.pointSize / 9), lineCap: .round, lineJoin: .round))
+                    .frame(width: font.pointSize * 1.15, height: font.pointSize * 0.7)
+            } else {
+                Image(systemName: LayerTypeStyle.symbol(type))
+                    .frame(width: font.pointSize * 1.15)
+            }
+            Text(Self.text(type, compact: compact))
         }
         .font(compact ? .caption : .callout)
         .foregroundStyle(LayerTypeStyle.color(type))
         .lineLimit(1)
         .fixedSize()
+        .frame(width: tagWidth)
         .padding(.horizontal, 5)
         .padding(.vertical, 1.5)
         // A light gray tag, in the gray of the group titles, with a thin border in the type's color.
         .background(RoundedRectangle(cornerRadius: 4).fill(Color.secondary.opacity(0.22)))
         .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(LayerTypeStyle.color(type), lineWidth: 0.75))
         .help("Layer type in KiCad's Board Setup: \(LayerTypeStyle.title(type))")
+    }
+}
+
+/// One period of a sine wave across the frame.
+struct SineWave: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        let steps = 32
+        for i in 0...steps {
+            let t = Double(i) / Double(steps)
+            let pt = CGPoint(x: rect.minX + rect.width * t, y: rect.midY - rect.height / 2 * sin(t * 2 * .pi))
+            if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+        }
+        return p
     }
 }
 

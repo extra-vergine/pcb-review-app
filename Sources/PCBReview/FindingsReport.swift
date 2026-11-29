@@ -61,24 +61,35 @@ enum FindingsReport {
 
         if let layers = board?.copperLayers, !layers.isEmpty {
             add("Copper layers", size: 14, weight: .semibold, style: para(6, 4))
+            // Every type tag as wide as the widest, like in the app.
+            let tagFont = NSFont.systemFont(ofSize: 10, weight: .semibold)
+            let badgeWidth = ["signal", "power", "mixed", "jumper"]
+                .map { (Layer.typeTitle($0) as NSString).size(withAttributes: [.font: tagFont]).width }
+                .max() ?? 60
+            let nameColumn: CGFloat = 8 + 150
+            let columns = NSMutableParagraphStyle()
+            columns.setParagraphStyle(para(2, 3, indent: 8))
+            columns.tabStops = [NSTextTab(textAlignment: .left, location: nameColumn),
+                                NSTextTab(textAlignment: .left, location: nameColumn + badgeWidth + 20)]
             for l in layers {
-                // Name, then the type in its color (as in the app), then the zone nets.
-                let line = NSMutableAttributedString(string: "• \(l.fullName)   ", attributes: [
+                // Name, then the type in its color (as in the app), then the zone nets, in columns.
+                let line = NSMutableAttributedString(string: "• \(l.fullName)\t", attributes: [
                     .font: NSFont.systemFont(ofSize: 10), .foregroundColor: NSColor.black,
                 ])
                 line.append(NSAttributedString(string: l.typeTitle, attributes: [
                     .font: NSFont.systemFont(ofSize: 10, weight: .semibold),
                     .foregroundColor: LayerTypeStyle.nsColor(l.type),
                     badgeKey: LayerTypeStyle.nsColor(l.type),
+                    badgeWidthKey: NSNumber(value: Double(badgeWidth)),
                 ]))
                 let nets = board?.zoneNets(on: l.name) ?? []
                 if !nets.isEmpty {
-                    line.append(NSAttributedString(string: "   zones: " + nets.joined(separator: ", "), attributes: [
+                    line.append(NSAttributedString(string: "\tzones: " + nets.joined(separator: ", "), attributes: [
                         .font: NSFont.systemFont(ofSize: 10), .foregroundColor: gray,
                     ]))
                 }
                 line.append(NSAttributedString(string: "\n"))
-                line.addAttribute(.paragraphStyle, value: para(2, 3, indent: 8), range: NSRange(location: 0, length: line.length))
+                line.addAttribute(.paragraphStyle, value: columns, range: NSRange(location: 0, length: line.length))
                 out.append(line)
             }
         }
@@ -139,6 +150,8 @@ enum FindingsReport {
     /// Text with this attribute (a color) gets a light gray tag behind it, with a thin
     /// border in that color, like the layer type labels in the app.
     static let badgeKey = NSAttributedString.Key("PCBReviewBadge")
+    /// The width of the tag's text area, so all tags can be the same width.
+    static let badgeWidthKey = NSAttributedString.Key("PCBReviewBadgeWidth")
 
     static func drawBadges(_ frame: CTFrame, in ctx: CGContext) {
         guard let lines = CTFrameGetLines(frame) as? [CTLine], !lines.isEmpty else { return }
@@ -154,8 +167,9 @@ enum FindingsReport {
                 var ascent: CGFloat = 0, descent: CGFloat = 0
                 let w = CTRunGetTypographicBounds(run, CFRange(location: 0, length: 0), &ascent, &descent, nil)
                 let x = CTLineGetOffsetForStringIndex(line, CTRunGetStringRange(run).location, nil)
+                let width = max(CGFloat(w), CGFloat((attrs[badgeWidthKey.rawValue] as? NSNumber)?.doubleValue ?? 0))
                 let rect = CGRect(x: box.minX + o.x + x - 4, y: box.minY + o.y - descent - 1.5,
-                                  width: CGFloat(w) + 8, height: ascent + descent + 3)
+                                  width: width + 8, height: ascent + descent + 3)
                 let path = CGPath(roundedRect: rect, cornerWidth: 3, cornerHeight: 3, transform: nil)
                 ctx.addPath(path)
                 ctx.setFillColor(NSColor(white: 0.88, alpha: 1).cgColor)
