@@ -30,9 +30,16 @@ struct BoardWindow: View {
     @StateObject private var viewport = Viewport()
     @StateObject private var threeD = ThreeDController()
     @State private var windowBox = WindowBox()
+    /// The board this window was opened for, if any; until it is loaded the window shows a
+    /// plain loading view instead of the welcome picture.
+    @State private var incoming: URL?
+
+    init() {
+        _incoming = State(initialValue: BoardTabs.pendingURL)
+    }
 
     var body: some View {
-        ContentView()
+        ContentView(showWelcome: incoming == nil)
             .environmentObject(model)
             .environmentObject(viewport)
             .environmentObject(threeD)
@@ -42,9 +49,10 @@ struct BoardWindow: View {
             .frame(minWidth: 900, minHeight: 560)
             .background(WindowReader(box: windowBox) { BoardTabs.attach($0) })
             .onAppear {
-                if let url = BoardTabs.pendingURL {
+                if let url = incoming ?? BoardTabs.pendingURL {
                     BoardTabs.pendingURL = nil
                     model.open(url)
+                    incoming = nil
                 } else if !BoardTabs.launchArgumentUsed {
                     // `swift run PCBReview path/to/board.kicad_pcb` opens that board in the first window.
                     BoardTabs.launchArgumentUsed = true
@@ -350,6 +358,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 struct ContentView: View {
     @EnvironmentObject var model: BoardModel
+    var showWelcome = true
 
     var body: some View {
         HSplitView {
@@ -364,8 +373,11 @@ struct ContentView: View {
                     } else {
                         ThreeDArea()
                     }
-                } else {
+                } else if showWelcome {
                     EmptyStateView()
+                } else {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
             .frame(minWidth: 400)
