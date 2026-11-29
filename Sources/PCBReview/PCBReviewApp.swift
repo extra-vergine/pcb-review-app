@@ -68,8 +68,33 @@ enum BoardTabs {
     static func attach(_ window: NSWindow) {
         guard let host = tabHost, host !== window else { return }
         tabHost = nil
+        // The tab takes the frame of the window it joins, so the window keeps its size and place.
+        let frame = host.frame
+        window.setFrame(frame, display: false)
         host.addTabbedWindow(window, ordered: .above)
+        window.setFrame(frame, display: true)
         window.makeKeyAndOrderFront(nil)
+        // SwiftUI may size a new window once more after it appears; keep the frame.
+        for delay in [0.0, 0.15, 0.4] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                if window.frame != frame { window.setFrame(frame, display: true) }
+            }
+        }
+    }
+
+    /// ⌘← and ⌘→ switch to the tab on the left or right, wrapping at the ends; in a text
+    /// field they keep moving the cursor as usual.
+    static func installTabKeys() {
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            let mods = event.modifierFlags.intersection([.command, .option, .control, .shift])
+            guard mods == .command, event.keyCode == 123 || event.keyCode == 124,
+                  let window = NSApp.keyWindow, !(window.firstResponder is NSText),
+                  let tabs = window.tabbedWindows, tabs.count > 1,
+                  let i = tabs.firstIndex(where: { $0 === window }) else { return event }
+            let next = tabs[(i + (event.keyCode == 124 ? 1 : tabs.count - 1)) % tabs.count]
+            next.makeKeyAndOrderFront(nil)
+            return nil
+        }
     }
 }
 
@@ -317,6 +342,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
+        BoardTabs.installTabKeys()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
