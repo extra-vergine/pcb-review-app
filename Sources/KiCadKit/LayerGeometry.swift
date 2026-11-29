@@ -1,6 +1,6 @@
 import Foundation
 
-/// An sRGB colour with alpha, 0...1.
+/// An sRGB color with alpha, 0...1.
 public struct RGBA: Equatable, Hashable, Sendable {
     public var r: Double, g: Double, b: Double, a: Double
     public init(_ r: Double, _ g: Double, _ b: Double, _ a: Double = 1) { self.r = r; self.g = g; self.b = b; self.a = a }
@@ -51,10 +51,10 @@ public extension Board {
         return g
     }
 
-    /// Hole centres and diameters for pads and vias (slots use their smaller size).
+    /// Hole centers and diameters for pads and vias (slots use their smaller size).
     var holes: [(center: Point, diameter: Double)] { holes(includePads: true) }
 
-    /// Hole centres and diameters; pad holes only when `includePads`.
+    /// Hole centers and diameters; pad holes only when `includePads`.
     func holes(includePads: Bool) -> [(center: Point, diameter: Double)] {
         let padHoles: [(center: Point, diameter: Double)] = !includePads ? [] : pads.compactMap { p in
             guard let d = p.drill else { return nil }

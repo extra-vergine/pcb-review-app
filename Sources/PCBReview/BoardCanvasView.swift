@@ -9,15 +9,19 @@ struct BoardCanvasView: View {
     @EnvironmentObject var model: BoardModel
     @EnvironmentObject var viewport: Viewport
     @State private var keyMonitor: Any?
+    @State private var windowBox = WindowBox()
 
     static let rulerSize: CGFloat = 22
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .topLeading) {
+                WindowReader(box: windowBox).frame(width: 0, height: 0)
                 boardCanvas
                 overlayCanvas
                     .allowsHitTesting(false)
+                missingModelMarks
+                findingItemMarks
                 EventCaptureView(
                     onClick: handleClick,
                     onDrag: { viewport.pan(by: $0) },
@@ -33,19 +37,29 @@ struct BoardCanvasView: View {
                 }
                 statusBar
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                MeasurePanel()
             }
             .onAppear {
                 viewport.size = geo.size
-                fit()
+                if let r = model.focusRequest, r.pending {
+                    // A finding was clicked while the 3D view was showing.
+                    viewport.fit(r.rect, auto: false)
+                    model.focusRequest?.pending = false
+                } else if viewport.autoFit { fit() }
                 installKeyMonitor()
             }
             .onDisappear(perform: removeKeyMonitor)
             .onChange(of: geo.size) { newSize in
-                let first = viewport.size == .zero
                 viewport.size = newSize
-                if first { fit() }
+                if viewport.autoFit { fit() }
             }
             .onChange(of: model.fitRequest) { _ in fit() }
+            .onChange(of: model.focusRequest) { r in
+                if let r, r.pending {
+                    viewport.fit(r.rect, auto: false)
+                    model.focusRequest?.pending = false
+                }
+            }
         }
         .coordinateSpace(name: Self.space)
         .clipped()
@@ -59,6 +73,10 @@ struct BoardCanvasView: View {
 
     /// A click on the origin marker moves the origin to the next corner; anywhere else selects.
     private func handleClick(_ p: CGPoint) {
+        if model.measuring {
+            model.measureClick(at: model.snapped(viewport.toBoard(p), radius: 8 / viewport.scale))
+            return
+        }
         if model.showOrigin {
             let o = viewport.toScreen(model.userOrigin)
             if hypot(o.x - p.x, o.y - p.y) <= 12 {
@@ -81,7 +99,11 @@ struct BoardCanvasView: View {
     /// Arrow keys move the board (Shift moves further), unless a text field has focus.
     private func installKeyMonitor() {
         guard keyMonitor == nil else { return }
+        let box = windowBox
+        let model = model
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [viewport] event in
+            // Only for this view's own window or tab.
+            guard event.window === box.window else { return event }
             if NSApp.keyWindow?.firstResponder is NSText { return event }
             let mods = event.modifierFlags.intersection([.command, .option, .control, .shift])
 
@@ -103,6 +125,15 @@ struct BoardCanvasView: View {
             }
 
             guard mods.subtracting(.shift).isEmpty else { return event }
+            // Esc ends the measure tool, M starts or ends it.
+            if event.keyCode == 53, model.measuring {
+                model.toggleMeasuring()
+                return nil
+            }
+            if mods.isEmpty, event.charactersIgnoringModifiers?.lowercased() == "m", model.input != nil {
+                model.toggleMeasuring()
+                return nil
+            }
             let step: CGFloat = event.modifierFlags.contains(.shift) ? 200 : 40
             switch event.keyCode {
             case 123: viewport.pan(by: CGSize(width: -step, height: 0))   // left
@@ -130,8 +161,53 @@ struct BoardCanvasView: View {
             if let scene {
                 BoardRenderer.draw(scene, in: ctx, size: size, transform: t, options: options)
             } else {
-                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(RenderOptions.background))
+                if options.fillBackground {
+                    ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(options.backgroundColor))
+                }
             }
+        }
+    }
+
+    /// The items of the selected finding (or of the current Find match), flashing red
+    /// like the missing-model marks.
+    @ViewBuilder private var findingItemMarks: some View {
+        let items = model.flashItems
+        if !items.isEmpty, let board = model.input?.board {
+            let shapes = FindingItemShapes(items: items, board: board)
+            let t = viewport.transform
+            TimelineView(.periodic(from: .now, by: 0.5)) { timeline in
+                let on = Int(timeline.date.timeIntervalSinceReferenceDate * 2) % 2 == 0
+                Canvas { ctx, _ in
+                    guard on else { return }
+                    shapes.draw(in: ctx, transform: t)
+                }
+            }
+            .allowsHitTesting(false)
+        }
+    }
+
+    /// Red marks on parts with a missing 3D model, flashing twice a second so they stand out
+    /// on any layer color. Only this layer redraws while they flash.
+    @ViewBuilder private var missingModelMarks: some View {
+        let missing = model.markMissingModels ? (model.missingModels?.all ?? []) : []
+        if !missing.isEmpty {
+            let bodies = (model.input?.board.footprints ?? []).filter { missing.contains($0.reference) }.compactMap(ComponentBody.init)
+            let t = viewport.transform
+            TimelineView(.periodic(from: .now, by: 0.5)) { timeline in
+                let on = Int(timeline.date.timeIntervalSinceReferenceDate * 2) % 2 == 0
+                Canvas { ctx, _ in
+                    guard on else { return }
+                    for body in bodies {
+                        var p = Path()
+                        p.addLines(body.corners.map { t.screen($0) })
+                        p.closeSubpath()
+                        ctx.fill(p, with: .color(.red.opacity(0.45)))
+                        ctx.stroke(p, with: .color(.white), lineWidth: 4)
+                        ctx.stroke(p, with: .color(.red), lineWidth: 2)
+                    }
+                }
+            }
+            .allowsHitTesting(false)
         }
     }
 
@@ -144,10 +220,22 @@ struct BoardCanvasView: View {
         let guides = model.guides + (model.pendingGuide.map { [$0] } ?? [])
         let guideOrigin = model.userOrigin
         let inset = model.showRulers ? Self.rulerSize : 0
+        let findings = model.sidePanel == .findings ? model.orderedFindings : []
+        let selectedFinding = model.selectedFinding
+        var measureLine: (Point, Point)?
+        if model.measuring, let m = model.measurement,
+           let end = m.end ?? viewport.hover.map({ model.snapped($0, radius: 8 / viewport.scale) }) {
+            measureLine = (m.start, end)
+        }
+        let measureLabel = measureLine.map { units.format(MeasureNumbers(start: $0.0, end: $0.1).distance) } ?? ""
         return Canvas { ctx, size in
+            FindingRenderer.draw(findings, selected: selectedFinding, in: ctx, transform: t)
             GuideRenderer.draw(guides, in: ctx, size: size, transform: t, origin: guideOrigin, units: units, inset: inset)
             BoardRenderer.drawOverlay(in: ctx, transform: t, origin: origin, dimensions: dims,
                                       dimensionColor: dimColor, units: units)
+            if let (a, b) = measureLine {
+                MeasureRenderer.draw(start: a, end: b, in: ctx, transform: t, label: measureLabel)
+            }
         }
     }
 
@@ -171,6 +259,7 @@ struct BoardCanvasView: View {
             if let net = model.highlight?.net {
                 Text("Net: \(net)")
             }
+            MissingModelsStatus()
         }
         .font(.system(size: 11).monospacedDigit())
         .foregroundStyle(.white.opacity(0.8))
@@ -283,7 +372,7 @@ struct RulersView: View {
 
         return Canvas { ctx, size in
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Self.fill))
-            let mmPerUnit = unit.millimetres
+            let mmPerUnit = unit.millimeters
             let pxPerUnit = Double(t.scale) * mmPerUnit
             let major = RulerTicks.step(pixelsPerUnit: pxPerUnit, minSpacing: 70)
             let minor = RulerTicks.minor(for: major)
@@ -528,5 +617,66 @@ struct EventCaptureView: NSViewRepresentable {
         }
 
         override func magnify(with e: NSEvent) { onMagnify?(e.magnification, location(e)) }
+    }
+}
+
+/// The outlines of a finding's items in board coordinates, for the flashing marks.
+struct FindingItemShapes {
+    var fill = Path()
+    var outline = Path()
+    var tracks: [(path: Path, width: Double)] = []
+    /// A ring around each pad and via, so every item of the finding stands out, even tiny ones.
+    var rings: [(center: Point, radius: Double)] = []
+
+    init(items: [BoardItem], board: Board) {
+        for item in items {
+            switch item {
+            case .pad(let f, let p):
+                guard board.footprints.indices.contains(f), board.footprints[f].pads.indices.contains(p) else { continue }
+                let pad = board.footprints[f].pads[p]
+                fill.addLines(pad.outline.map(\.cg)); fill.closeSubpath()
+                rings.append((pad.position, max(pad.size.width, pad.size.height, pad.drill?.diameter ?? 0) / 2))
+            case .footprint(let f):
+                guard board.footprints.indices.contains(f), let b = board.footprints[f].courtyardBounds else { continue }
+                fill.addRect(CGRect(x: b.minX, y: b.minY, width: b.width, height: b.height))
+            case .track(let i):
+                guard board.tracks.indices.contains(i) else { continue }
+                var p = Path()
+                p.addLines(board.tracks[i].centerline.map(\.cg))
+                tracks.append((p, board.tracks[i].width))
+            case .via(let i):
+                guard board.vias.indices.contains(i) else { continue }
+                let v = board.vias[i]
+                fill.addEllipse(in: CGRect(x: v.position.x - v.size / 2, y: v.position.y - v.size / 2, width: v.size, height: v.size))
+                rings.append((v.position, v.size / 2))
+            case .zone(let i):
+                // Zones are large: only their outline flashes.
+                guard board.zones.indices.contains(i) else { continue }
+                outline.addLines(board.zones[i].outline.map(\.cg)); outline.closeSubpath()
+            }
+        }
+    }
+
+    func draw(in ctx: GraphicsContext, transform t: ViewTransform) {
+        let a = t.affine
+        let red = Color.red
+        for tr in tracks {
+            let w = max(CGFloat(tr.width) * t.scale, 2)
+            ctx.stroke(tr.path.applying(a), with: .color(.white), style: StrokeStyle(lineWidth: w + 4, lineCap: .round, lineJoin: .round))
+            ctx.stroke(tr.path.applying(a), with: .color(red), style: StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round))
+        }
+        let f = fill.applying(a)
+        ctx.stroke(f, with: .color(.white), lineWidth: 4)
+        ctx.fill(f, with: .color(red.opacity(0.85)))
+        let o = outline.applying(a)
+        ctx.stroke(o, with: .color(.white), lineWidth: 4)
+        ctx.stroke(o, with: .color(red), lineWidth: 2)
+        for ring in rings {
+            let c = t.screen(ring.center)
+            let r = max(CGFloat(ring.radius) * t.scale + 6, 10)
+            let circle = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+            ctx.stroke(circle, with: .color(.white), lineWidth: 4)
+            ctx.stroke(circle, with: .color(red), lineWidth: 2.5)
+        }
     }
 }

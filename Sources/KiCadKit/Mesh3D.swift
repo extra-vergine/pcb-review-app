@@ -1,6 +1,6 @@
 import Foundation
 
-/// A small triangle mesh for 3D export. Coordinates are glTF style: metres, Y up.
+/// A small triangle mesh for 3D export. Coordinates are glTF style: meters, Y up.
 public struct Mesh3D: Sendable {
     public struct Primitive: Sendable {
         public var positions: [Float] = []   // x, y, z
@@ -10,6 +10,8 @@ public struct Mesh3D: Sendable {
         public var material: Int
 
         public var vertexCount: Int { positions.count / 3 }
+
+        public init(material: Int) { self.material = material }
 
         mutating func addVertex(_ p: (Float, Float, Float), normal n: (Float, Float, Float), uv: (Float, Float)) -> UInt32 {
             positions += [p.0, p.1, p.2]
@@ -26,6 +28,14 @@ public struct Mesh3D: Sendable {
         public var image: Int?
         public var roughness: Double = 0.8
         public var metallic: Double = 0
+
+        public init(name: String, baseColor: RGBA, image: Int? = nil, roughness: Double = 0.8, metallic: Double = 0) {
+            self.name = name
+            self.baseColor = baseColor
+            self.image = image
+            self.roughness = roughness
+            self.metallic = metallic
+        }
     }
 
     public var name: String
