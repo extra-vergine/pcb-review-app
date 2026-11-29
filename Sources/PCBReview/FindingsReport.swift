@@ -59,6 +59,13 @@ enum FindingsReport {
         let date = DateFormatter.localizedString(from: Date(), dateStyle: .long, timeStyle: .short)
         add("Report created " + date, size: 10, color: gray, style: para(0, 10))
 
+        if let layers = board?.copperLayers, !layers.isEmpty {
+            add("Copper layers", size: 14, weight: .semibold, style: para(6, 4))
+            for l in layers {
+                add("• \(l.fullName): \(l.typeTitle)", size: 10, style: para(0, 1, indent: 8))
+            }
+        }
+
         let all = model.allFindings
         let count = { (s: FindingSeverity) in all.filter { $0.severity == s }.count }
         add("Summary", size: 14, weight: .semibold, style: para(6, 4))

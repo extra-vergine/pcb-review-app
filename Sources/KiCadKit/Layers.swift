@@ -12,6 +12,20 @@ public struct Layer: Equatable, Sendable {
     public let userName: String?
 
     public var isCopper: Bool { name.hasSuffix(".Cu") }
+
+    /// The layer type as Board Setup › Board Editor Layers shows it, for copper layers.
+    public var typeTitle: String {
+        switch type {
+        case "signal": return "Signal"
+        case "power": return "Power plane"
+        case "mixed": return "Mixed"
+        case "jumper": return "Jumper"
+        default: return type.capitalized
+        }
+    }
+
+    /// The name with the user name KiCad shows, e.g. `In1.Cu · GND`.
+    public var fullName: String { userName.map { "\(name) · \($0)" } ?? name }
 }
 
 /// One row of the physical stackup in `(setup (stackup ...))`.

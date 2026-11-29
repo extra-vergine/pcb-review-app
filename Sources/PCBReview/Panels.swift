@@ -180,6 +180,13 @@ struct LayerPanel: View {
                         .lineLimit(1)
                         .foregroundStyle(active ? Color.primary : Color.secondary)
                     Spacer(minLength: 0)
+                    if let type = layer.copperType {
+                        Text(type)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .help("Layer type in KiCad's Board Setup")
+                    }
                 }
                 .contentShape(Rectangle())
             }
@@ -422,6 +429,7 @@ struct BoardSummary: View {
                 ("Thickness", mm(b.thickness)),
                 ("Copper layers", "\(b.copperLayers.count)"),
             ])
+            InfoSection(title: "Copper layers", rows: b.copperLayers.map { ($0.fullName, $0.typeTitle) })
             InfoSection(title: "Contents", rows: [
                 ("Footprints", "\(b.footprints.count)"),
                 ("Pads", "\(b.pads.count)"),
