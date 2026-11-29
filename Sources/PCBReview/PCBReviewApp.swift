@@ -51,8 +51,12 @@ struct BoardWindow: View {
             .onAppear {
                 if let url = incoming ?? BoardTabs.pendingURL {
                     BoardTabs.pendingURL = nil
-                    model.open(url)
-                    incoming = nil
+                    // Load on the next turn of the run loop, so the new window or tab is in
+                    // place at its final size before the board is read.
+                    DispatchQueue.main.async {
+                        model.open(url)
+                        incoming = nil
+                    }
                 } else if !BoardTabs.launchArgumentUsed {
                     // `swift run PCBReview path/to/board.kicad_pcb` opens that board in the first window.
                     BoardTabs.launchArgumentUsed = true
@@ -82,13 +86,23 @@ enum BoardTabs {
         host.addTabbedWindow(window, ordered: .above)
         window.setFrame(frame, display: true)
         window.makeKeyAndOrderFront(nil)
-        // SwiftUI may size a new window once more after it appears; keep the frame.
-        for delay in [0.0, 0.15, 0.4] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                if window.frame != frame { window.setFrame(frame, display: true) }
-            }
+        holdFrame(frame, of: window)
+    }
+
+    /// SwiftUI gives a new window its default size once more on its first layouts, and the
+    /// whole tab group follows it. Each such resize is undone at once, inside the resize
+    /// itself, so it never reaches the screen. A resize by the user ends the hold.
+    private static func holdFrame(_ frame: NSRect, of window: NSWindow) {
+        let hold = FrameHold(window: window, frame: frame)
+        holds.append(hold)
+        // Long enough for the board to load and the first layouts to settle.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+            hold.stop()
+            holds.removeAll { $0 === hold }
         }
     }
+
+    private static var holds: [FrameHold] = []
 
     /// ⌘← and ⌘→ switch to the tab on the left or right, wrapping at the ends; in a text
     /// field they keep moving the cursor as usual.
@@ -103,6 +117,34 @@ enum BoardTabs {
             next.makeKeyAndOrderFront(nil)
             return nil
         }
+    }
+}
+
+/// Undoes every resize of a window that the user did not make, while it is active.
+@MainActor
+final class FrameHold: NSObject {
+    private weak var window: NSWindow?
+    private let frame: NSRect
+    private var restoring = false
+
+    init(window: NSWindow, frame: NSRect) {
+        self.window = window
+        self.frame = frame
+        super.init()
+        NotificationCenter.default.addObserver(self, selector: #selector(didResize(_:)),
+                                               name: NSWindow.didResizeNotification, object: window)
+    }
+
+    @objc private func didResize(_ note: Notification) {
+        guard let window, !restoring, window.frame != frame else { return }
+        if window.inLiveResize { stop(); return }
+        restoring = true
+        window.setFrame(frame, display: true)
+        restoring = false
+    }
+
+    func stop() {
+        NotificationCenter.default.removeObserver(self)
     }
 }
 
