@@ -623,13 +623,17 @@ struct FindingItemShapes {
     var fill = Path()
     var outline = Path()
     var tracks: [(path: Path, width: Double)] = []
+    /// A ring around each pad and via, so every item of the finding stands out, even tiny ones.
+    var rings: [(center: Point, radius: Double)] = []
 
     init(items: [BoardItem], board: Board) {
         for item in items {
             switch item {
             case .pad(let f, let p):
                 guard board.footprints.indices.contains(f), board.footprints[f].pads.indices.contains(p) else { continue }
-                fill.addLines(board.footprints[f].pads[p].outline.map(\.cg)); fill.closeSubpath()
+                let pad = board.footprints[f].pads[p]
+                fill.addLines(pad.outline.map(\.cg)); fill.closeSubpath()
+                rings.append((pad.position, max(pad.size.width, pad.size.height, pad.drill?.diameter ?? 0) / 2))
             case .footprint(let f):
                 guard board.footprints.indices.contains(f), let b = board.footprints[f].courtyardBounds else { continue }
                 fill.addRect(CGRect(x: b.minX, y: b.minY, width: b.width, height: b.height))
@@ -642,6 +646,7 @@ struct FindingItemShapes {
                 guard board.vias.indices.contains(i) else { continue }
                 let v = board.vias[i]
                 fill.addEllipse(in: CGRect(x: v.position.x - v.size / 2, y: v.position.y - v.size / 2, width: v.size, height: v.size))
+                rings.append((v.position, v.size / 2))
             case .zone(let i):
                 // Zones are large: only their outline flashes.
                 guard board.zones.indices.contains(i) else { continue }
@@ -664,5 +669,12 @@ struct FindingItemShapes {
         let o = outline.applying(a)
         ctx.stroke(o, with: .color(.white), lineWidth: 4)
         ctx.stroke(o, with: .color(red), lineWidth: 2)
+        for ring in rings {
+            let c = t.screen(ring.center)
+            let r = max(CGFloat(ring.radius) * t.scale + 6, 10)
+            let circle = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+            ctx.stroke(circle, with: .color(.white), lineWidth: 4)
+            ctx.stroke(circle, with: .color(red), lineWidth: 2.5)
+        }
     }
 }
