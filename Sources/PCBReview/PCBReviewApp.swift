@@ -6,87 +6,195 @@ import KiCadKit
 @main
 struct PCBReviewApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var model = BoardModel()
-    @StateObject private var viewport = Viewport()
-    @StateObject private var threeD = ThreeDController()
+    // Each window (or tab) has its own board; the menus use these only while no board window is focused.
+    @StateObject private var idleModel = BoardModel()
+    @StateObject private var idleViewport = Viewport()
+    @StateObject private var idleThreeD = ThreeDController()
 
     var body: some Scene {
-        WindowGroup("PCB Review") {
-            ContentView()
-                .environmentObject(model)
-                .environmentObject(viewport)
-                .environmentObject(threeD)
-                .frame(minWidth: 900, minHeight: 560)
-                .onAppear {
-                    // `swift run PCBReview path/to/board.kicad_pcb` opens that board.
-                    let args = CommandLine.arguments.dropFirst().filter { $0.hasSuffix(".kicad_pcb") }
-                    if model.input == nil, let path = args.first {
-                        model.open(URL(fileURLWithPath: path))
-                    }
-                }
+        WindowGroup("PCB Review", id: BoardTabs.windowID) {
+            BoardWindow()
         }
         .commands {
-            CommandGroup(replacing: .appInfo) {
-                Button("About PCB Review") {
-                    NSApp.orderFrontStandardAboutPanel(options: [
-                        .applicationName: "PCB Review",
-                        .applicationVersion: "0.3",
-                        NSApplication.AboutPanelOptionKey(rawValue: "Copyright"): "© René Nessler",
-                    ])
-                }
-            }
-            CommandGroup(replacing: .newItem) {
-                Button("Open Board…") { model.showOpenPanel() }
-                    .keyboardShortcut("o")
-            }
-            CommandGroup(replacing: .saveItem) {
-                Button(model.input == nil ? "Close" : "Close Board") {
-                    // ⌘W closes the board in the board window; other windows (Settings) close as usual.
-                    if model.input != nil, let w = NSApp.keyWindow, w.title == model.windowTitle {
-                        model.close()
-                    } else {
-                        NSApp.keyWindow?.performClose(nil)
-                    }
-                }
-                .keyboardShortcut("w")
-            }
-            CommandGroup(replacing: .importExport) {
-                Menu("Export") {
-                    ForEach(ExportFormat.allCases) { format in
-                        Button(format.menuTitle) { Exporter.export(format, model: model, viewport: viewport) }
-                    }
-                }
-                .disabled(model.input == nil)
-            }
-            CommandGroup(replacing: .printItem) {
-                Button("Page Setup…") { Exporter.pageSetup(model: model) }
-                    .keyboardShortcut("p", modifiers: [.command, .shift])
-                Button("Print…") { Exporter.print(model: model, viewport: viewport) }
-                    .keyboardShortcut("p")
-                    .disabled(model.input == nil)
-            }
-            ViewCommands(model: model, viewport: viewport, threeD: threeD)
-            CommandGroup(after: .sidebar) {
-                Button("2D View") { model.viewMode = .twoD }
-                    .keyboardShortcut("2", modifiers: .control)
-                Button("3D View") { model.viewMode = .threeD }
-                    .keyboardShortcut("3", modifiers: .control)
-                Divider()
-            }
-            CommandMenu("Checks") {
-                Button("Previous Finding") { model.stepFinding(by: -1) }
-                    .keyboardShortcut(.upArrow)
-                Button("Next Finding") { model.stepFinding(by: 1) }
-                    .keyboardShortcut(.downArrow)
-                Divider()
-                Button("Run Tests Again") { model.runAllTests() }
-                    .keyboardShortcut("k", modifiers: [.command, .shift])
-                Button("Copy Findings as Text") { model.copyFindings() }
-                    .keyboardShortcut("c", modifiers: [.command, .shift])
-            }
+            AppCommands(idleModel: idleModel, idleViewport: idleViewport, idleThreeD: idleThreeD)
         }
         Settings {
             SettingsView()
+        }
+    }
+}
+
+/// One board window or tab, with its own board, view and 3D scene.
+struct BoardWindow: View {
+    @StateObject private var model = BoardModel()
+    @StateObject private var viewport = Viewport()
+    @StateObject private var threeD = ThreeDController()
+    @State private var windowBox = WindowBox()
+
+    var body: some View {
+        ContentView()
+            .environmentObject(model)
+            .environmentObject(viewport)
+            .environmentObject(threeD)
+            .focusedSceneObject(model)
+            .focusedSceneObject(viewport)
+            .focusedSceneObject(threeD)
+            .frame(minWidth: 900, minHeight: 560)
+            .background(WindowReader(box: windowBox) { BoardTabs.attach($0) })
+            .onAppear {
+                if let url = BoardTabs.pendingURL {
+                    BoardTabs.pendingURL = nil
+                    model.open(url)
+                } else if !BoardTabs.launchArgumentUsed {
+                    // `swift run PCBReview path/to/board.kicad_pcb` opens that board in the first window.
+                    BoardTabs.launchArgumentUsed = true
+                    let args = CommandLine.arguments.dropFirst().filter { $0.hasSuffix(".kicad_pcb") }
+                    if let path = args.first { model.open(URL(fileURLWithPath: path)) }
+                }
+            }
+    }
+}
+
+/// Opening boards in new windows and tabs.
+@MainActor
+enum BoardTabs {
+    static let windowID = "board"
+    /// A board for the next window that opens.
+    static var pendingURL: URL?
+    /// The window the next window joins as a tab.
+    static weak var tabHost: NSWindow?
+    static var launchArgumentUsed = false
+
+    static func attach(_ window: NSWindow) {
+        guard let host = tabHost, host !== window else { return }
+        tabHost = nil
+        host.addTabbedWindow(window, ordered: .above)
+        window.makeKeyAndOrderFront(nil)
+    }
+}
+
+/// Keeps the window a view is in, so key handling can stay with its own window.
+final class WindowBox {
+    weak var window: NSWindow?
+}
+
+struct WindowReader: NSViewRepresentable {
+    let box: WindowBox
+    var onWindow: (NSWindow) -> Void = { _ in }
+
+    func makeNSView(context: Context) -> NSView {
+        let view = ReaderView()
+        view.box = box
+        view.onWindow = onWindow
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    final class ReaderView: NSView {
+        var box: WindowBox?
+        var onWindow: (NSWindow) -> Void = { _ in }
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let window else { return }
+            box?.window = window
+            onWindow(window)
+        }
+    }
+}
+
+/// The menus act on the focused window's board.
+struct AppCommands: Commands {
+    let idleModel: BoardModel
+    let idleViewport: Viewport
+    let idleThreeD: ThreeDController
+    @FocusedObject private var focusedModel: BoardModel?
+    @FocusedObject private var focusedViewport: Viewport?
+    @FocusedObject private var focusedThreeD: ThreeDController?
+    @Environment(\.openWindow) private var openWindow
+
+    private var model: BoardModel { focusedModel ?? idleModel }
+    private var viewport: Viewport { focusedViewport ?? idleViewport }
+    private var threeD: ThreeDController { focusedThreeD ?? idleThreeD }
+
+    /// Opens a board in this window when it is empty, otherwise in a new tab.
+    private func openBoard() {
+        guard let url = BoardModel.chooseBoardFile() else { return }
+        if let m = focusedModel, m.input == nil {
+            m.open(url)
+        } else {
+            BoardTabs.pendingURL = url
+            BoardTabs.tabHost = focusedModel == nil ? nil : NSApp.keyWindow
+            openWindow(id: BoardTabs.windowID)
+        }
+    }
+
+    var body: some Commands {
+        CommandGroup(replacing: .appInfo) {
+            Button("About PCB Review") {
+                NSApp.orderFrontStandardAboutPanel(options: [
+                    .applicationName: "PCB Review",
+                    .applicationVersion: "0.3",
+                    NSApplication.AboutPanelOptionKey(rawValue: "Copyright"): "© René Nessler",
+                ])
+            }
+        }
+        CommandGroup(replacing: .newItem) {
+            Button("New Window") { openWindow(id: BoardTabs.windowID) }
+                .keyboardShortcut("n")
+            Button("New Tab") {
+                BoardTabs.tabHost = NSApp.keyWindow
+                openWindow(id: BoardTabs.windowID)
+            }
+            .keyboardShortcut("t")
+            Divider()
+            Button("Open Board…") { openBoard() }
+                .keyboardShortcut("o")
+        }
+        CommandGroup(replacing: .saveItem) {
+            Button(model.input == nil ? "Close" : "Close Board") {
+                // ⌘W closes the board in the board window; other windows (Settings) close as usual.
+                if model.input != nil, let w = NSApp.keyWindow, w.title == model.windowTitle {
+                    model.close()
+                } else {
+                    NSApp.keyWindow?.performClose(nil)
+                }
+            }
+            .keyboardShortcut("w")
+        }
+        CommandGroup(replacing: .importExport) {
+            Menu("Export") {
+                ForEach(ExportFormat.allCases) { format in
+                    Button(format.menuTitle) { Exporter.export(format, model: model, viewport: viewport) }
+                }
+            }
+            .disabled(model.input == nil)
+        }
+        CommandGroup(replacing: .printItem) {
+            Button("Page Setup…") { Exporter.pageSetup(model: model) }
+                .keyboardShortcut("p", modifiers: [.command, .shift])
+            Button("Print…") { Exporter.print(model: model, viewport: viewport) }
+                .keyboardShortcut("p")
+                .disabled(model.input == nil)
+        }
+        ViewCommands(model: model, viewport: viewport, threeD: threeD)
+        CommandGroup(after: .sidebar) {
+            Button("2D View") { model.viewMode = .twoD }
+                .keyboardShortcut("2", modifiers: .control)
+            Button("3D View") { model.viewMode = .threeD }
+                .keyboardShortcut("3", modifiers: .control)
+            Divider()
+        }
+        CommandMenu("Checks") {
+            Button("Previous Finding") { model.stepFinding(by: -1) }
+                .keyboardShortcut(.upArrow)
+            Button("Next Finding") { model.stepFinding(by: 1) }
+                .keyboardShortcut(.downArrow)
+            Divider()
+            Button("Run Tests Again") { model.runAllTests() }
+                .keyboardShortcut("k", modifiers: [.command, .shift])
+            Button("Copy Findings as Text") { model.copyFindings() }
+                .keyboardShortcut("c", modifiers: [.command, .shift])
         }
     }
 }
@@ -97,7 +205,10 @@ extension ThreeDArea {
     fileprivate func installKeyMonitor() {
         guard keyMonitor == nil else { return }
         let controller = controller
+        let box = windowBox
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            // Only for this view's own window or tab.
+            guard event.window === box.window else { return event }
             if NSApp.keyWindow?.firstResponder is NSText { return event }
             let mods = event.modifierFlags.intersection([.command, .option, .control, .shift])
             // Arrow keys move the board, as in 2D; Shift moves further.
@@ -261,9 +372,11 @@ struct ThreeDArea: View {
     @EnvironmentObject var controller: ThreeDController
     @EnvironmentObject var viewport: Viewport
     @State private var keyMonitor: Any?
+    @State private var windowBox = WindowBox()
 
     var body: some View {
         ZStack(alignment: .topLeading) {
+            WindowReader(box: windowBox).frame(width: 0, height: 0)
             Board3DView(controller: controller)
                 .scaleEffect(x: controller.mirrorX ? -1 : 1, y: controller.mirrorY ? -1 : 1)
             if model.showRulers {

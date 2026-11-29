@@ -382,11 +382,15 @@ final class BoardModel: ObservableObject {
     }
 
     func showOpenPanel() {
+        if let url = Self.chooseBoardFile() { open(url) }
+    }
+
+    static func chooseBoardFile() -> URL? {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "kicad_pcb") ?? .data]
         panel.allowsMultipleSelection = false
         panel.message = "Choose a KiCad board file"
-        if panel.runModal() == .OK, let url = panel.url { open(url) }
+        return panel.runModal() == .OK ? panel.url : nil
     }
 
     func open(_ url: URL) {

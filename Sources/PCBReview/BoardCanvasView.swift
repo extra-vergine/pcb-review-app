@@ -9,12 +9,14 @@ struct BoardCanvasView: View {
     @EnvironmentObject var model: BoardModel
     @EnvironmentObject var viewport: Viewport
     @State private var keyMonitor: Any?
+    @State private var windowBox = WindowBox()
 
     static let rulerSize: CGFloat = 22
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .topLeading) {
+                WindowReader(box: windowBox).frame(width: 0, height: 0)
                 boardCanvas
                 overlayCanvas
                     .allowsHitTesting(false)
@@ -91,7 +93,10 @@ struct BoardCanvasView: View {
     /// Arrow keys move the board (Shift moves further), unless a text field has focus.
     private func installKeyMonitor() {
         guard keyMonitor == nil else { return }
+        let box = windowBox
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [viewport] event in
+            // Only for this view's own window or tab.
+            guard event.window === box.window else { return event }
             if NSApp.keyWindow?.firstResponder is NSText { return event }
             let mods = event.modifierFlags.intersection([.command, .option, .control, .shift])
 
