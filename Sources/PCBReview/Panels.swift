@@ -682,7 +682,7 @@ enum LayerTypeStyle {
     static func rgb(_ type: String) -> (Double, Double, Double) {
         switch type {
         case "power": return (0.93, 0.55, 0.0)   // orange
-        case "signal": return (0.0, 0.48, 0.95)  // blue
+        case "signal": return (0.16, 0.70, 0.42) // light green
         case "mixed": return (0.58, 0.35, 0.85)  // purple
         default: return (0.5, 0.5, 0.5)          // gray
         }
@@ -717,6 +717,11 @@ struct LayerTypeLabel: View {
         .foregroundStyle(LayerTypeStyle.color(type))
         .lineLimit(1)
         .fixedSize()
+        .padding(.horizontal, 5)
+        .padding(.vertical, 1.5)
+        // A light gray tag, in the gray of the group titles, with a thin border in the type's color.
+        .background(RoundedRectangle(cornerRadius: 4).fill(Color.secondary.opacity(0.22)))
+        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(LayerTypeStyle.color(type), lineWidth: 0.75))
         .help("Layer type in KiCad's Board Setup: \(LayerTypeStyle.title(type))")
     }
 }

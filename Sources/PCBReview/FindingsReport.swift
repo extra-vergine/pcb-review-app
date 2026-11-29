@@ -66,9 +66,10 @@ enum FindingsReport {
                 let line = NSMutableAttributedString(string: "• \(l.fullName)   ", attributes: [
                     .font: NSFont.systemFont(ofSize: 10), .foregroundColor: NSColor.black,
                 ])
-                line.append(NSAttributedString(string: "■ " + l.typeTitle, attributes: [
+                line.append(NSAttributedString(string: l.typeTitle, attributes: [
                     .font: NSFont.systemFont(ofSize: 10, weight: .semibold),
                     .foregroundColor: LayerTypeStyle.nsColor(l.type),
+                    badgeKey: LayerTypeStyle.nsColor(l.type),
                 ]))
                 let nets = board?.zoneNets(on: l.name) ?? []
                 if !nets.isEmpty {
@@ -77,7 +78,7 @@ enum FindingsReport {
                     ]))
                 }
                 line.append(NSAttributedString(string: "\n"))
-                line.addAttribute(.paragraphStyle, value: para(0, 1, indent: 8), range: NSRange(location: 0, length: line.length))
+                line.addAttribute(.paragraphStyle, value: para(2, 3, indent: 8), range: NSRange(location: 0, length: line.length))
                 out.append(line)
             }
         }
@@ -135,6 +136,38 @@ enum FindingsReport {
 
     // MARK: Pages
 
+    /// Text with this attribute (a color) gets a light gray tag behind it, with a thin
+    /// border in that color, like the layer type labels in the app.
+    static let badgeKey = NSAttributedString.Key("PCBReviewBadge")
+
+    static func drawBadges(_ frame: CTFrame, in ctx: CGContext) {
+        guard let lines = CTFrameGetLines(frame) as? [CTLine], !lines.isEmpty else { return }
+        var origins = [CGPoint](repeating: .zero, count: lines.count)
+        CTFrameGetLineOrigins(frame, CFRange(location: 0, length: 0), &origins)
+        let box = CTFrameGetPath(frame).boundingBox
+        for (line, o) in zip(lines, origins) {
+            guard let runs = CTLineGetGlyphRuns(line) as? [CTRun] else { continue }
+            for run in runs {
+                let attrs = CTRunGetAttributes(run) as NSDictionary
+                guard let badge = attrs[badgeKey.rawValue] as? NSColor else { continue }
+                let color = badge.cgColor
+                var ascent: CGFloat = 0, descent: CGFloat = 0
+                let w = CTRunGetTypographicBounds(run, CFRange(location: 0, length: 0), &ascent, &descent, nil)
+                let x = CTLineGetOffsetForStringIndex(line, CTRunGetStringRange(run).location, nil)
+                let rect = CGRect(x: box.minX + o.x + x - 4, y: box.minY + o.y - descent - 1.5,
+                                  width: CGFloat(w) + 8, height: ascent + descent + 3)
+                let path = CGPath(roundedRect: rect, cornerWidth: 3, cornerHeight: 3, transform: nil)
+                ctx.addPath(path)
+                ctx.setFillColor(NSColor(white: 0.88, alpha: 1).cgColor)
+                ctx.fillPath()
+                ctx.addPath(path)
+                ctx.setStrokeColor(color)
+                ctx.setLineWidth(0.6)
+                ctx.strokePath()
+            }
+        }
+    }
+
     /// Lays the text out on pages with margins and a page number footer.
     static func write(_ text: NSAttributedString, to url: URL, pageSize: CGSize) -> Bool {
         let margin: CGFloat = 50
@@ -156,6 +189,7 @@ enum FindingsReport {
         for (i, range) in ranges.enumerated() {
             ctx.beginPDFPage(nil)
             let frame = CTFramesetterCreateFrame(setter, range, CGPath(rect: frameRect, transform: nil), nil)
+            drawBadges(frame, in: ctx)
             CTFrameDraw(frame, ctx)
             let footer = NSAttributedString(string: "Page \(i + 1) of \(ranges.count)", attributes: [
                 .font: NSFont.systemFont(ofSize: 8), .foregroundColor: NSColor(white: 0.45, alpha: 1),
