@@ -168,7 +168,11 @@ final class BoardModel: ObservableObject {
     @Published private(set) var customColors: [String: Color] = BoardModel.loadColors()
 
     @Published var selection: BoardItem? {
-        didSet { updateHighlight() }
+        didSet {
+            updateHighlight()
+            // Selecting something else stops the Find match flashing.
+            if let i = findIndex, findMatches.indices.contains(i), findMatches[i].select != selection { findIndex = nil }
+        }
     }
     /// Paths of everything on the selected item's net, for highlighting.
     @Published private(set) var highlight: NetHighlight?
@@ -178,6 +182,14 @@ final class BoardModel: ObservableObject {
     /// The measure tool (see MeasureTool.swift).
     @Published var measuring = false
     @Published var measurement: Measurement?
+    /// Find (see FindTool.swift).
+    @Published var findText = ""
+    @Published var findMatches: [FindMatch] = []
+    @Published var findIndex: Int?
+    /// The text the current matches were found for.
+    @Published var findQuery: String?
+    /// Bumped to put the cursor in the Find field (⌘F).
+    @Published var findFieldRequest = 0
 
     static let drawingsLayer = "Dwgs.User"
 
@@ -412,6 +424,7 @@ final class BoardModel: ObservableObject {
             self.fitRequest += 1
             self.report = nil
             self.selectedFindingID = nil
+            self.clearFind()
             self.drcFindings = nil
             self.drcStatus = nil
             self.lastTestRun = nil
@@ -441,6 +454,7 @@ final class BoardModel: ObservableObject {
         report = nil
         isChecking = false
         selectedFindingID = nil
+        clearFind()
         drcFindings = nil
         drcStatus = nil
         missingModels = nil
@@ -606,18 +620,28 @@ final class BoardModel: ObservableObject {
             }
         }
         selection = f.items.first
-        // Zoom in on the spot: the items with some room around them when they are small,
-        // otherwise (long tracks, zones) an area about 20 mm across around the closest point.
+        findIndex = nil
         let a = f.area
-        var c = f.location, w = 20.0, h = 20.0
+        var c = f.location
         if f.kind == .ruleNotChecked || !(c.x.isFinite && c.y.isFinite) {
             c = Point((a.minX + a.maxX) / 2, (a.minY + a.maxY) / 2)
         }
+        zoom(to: a, near: c)
+    }
+
+    /// Zooms the 2D view to an area. Small areas get some room around them so the
+    /// surroundings show. A large area is framed whole, or, when `near` is given,
+    /// an area about 20 mm across around that point.
+    func zoom(to a: Rect, near point: Point? = nil) {
+        let mid = Point((a.minX + a.maxX) / 2, (a.minY + a.maxY) / 2)
+        var c = point ?? mid, w = 20.0, h = 20.0
         if a.width <= 8, a.height <= 8, a.width > 0 || a.height > 0 {
-            // Small items: about 2.5 times the earlier view, so some surroundings show.
-            c = Point((a.minX + a.maxX) / 2, (a.minY + a.maxY) / 2)
+            c = mid
             w = max(a.width * 3.75, 8)
             h = max(a.height * 3.75, 8)
+        } else if point == nil {
+            w = max(a.width * 1.4, 20)
+            h = max(a.height * 1.4, 20)
         }
         let r = Rect(minX: c.x - w / 2, minY: c.y - h / 2, maxX: c.x + w / 2, maxY: c.y + h / 2)
         // The zoom happens in the 2D view.

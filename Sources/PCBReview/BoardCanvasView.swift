@@ -168,10 +168,12 @@ struct BoardCanvasView: View {
         }
     }
 
-    /// The items of the selected finding, flashing red like the missing-model marks.
+    /// The items of the selected finding (or of the current Find match), flashing red
+    /// like the missing-model marks.
     @ViewBuilder private var findingItemMarks: some View {
-        if let f = model.selectedFinding, !f.items.isEmpty, let board = model.input?.board {
-            let shapes = FindingItemShapes(items: f.items, board: board)
+        let items = model.flashItems
+        if !items.isEmpty, let board = model.input?.board {
+            let shapes = FindingItemShapes(items: items, board: board)
             let t = viewport.transform
             TimelineView(.periodic(from: .now, by: 0.5)) { timeline in
                 let on = Int(timeline.date.timeIntervalSinceReferenceDate * 2) % 2 == 0

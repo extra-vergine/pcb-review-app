@@ -211,6 +211,18 @@ struct AppCommands: Commands {
                 .disabled(model.input == nil)
         }
         ViewCommands(model: model, viewport: viewport, threeD: threeD)
+        // Replaces the text Find menu, which has nothing to search in this app.
+        CommandGroup(replacing: .textEditing) {
+            Button("Find…") { model.findFieldRequest += 1 }
+                .keyboardShortcut("f")
+                .disabled(model.input == nil)
+            Button("Find Next") { model.findStep(by: 1) }
+                .keyboardShortcut("g")
+                .disabled(model.input == nil)
+            Button("Find Previous") { model.findStep(by: -1) }
+                .keyboardShortcut("g", modifiers: [.command, .shift])
+                .disabled(model.input == nil)
+        }
         CommandGroup(after: .sidebar) {
             Button("2D View") { model.viewMode = .twoD }
                 .keyboardShortcut("2", modifiers: .control)
@@ -313,7 +325,7 @@ struct ViewCommands: Commands {
                 .keyboardShortcut("o", modifiers: [.command, .option])
             Button("Next Origin") { model.cycleOrigin() }
             Divider()
-            Button("Clear Selection") { model.selection = nil; model.selectedFindingID = nil }
+            Button("Clear Selection") { model.selection = nil; model.selectedFindingID = nil; model.findIndex = nil }
                 .keyboardShortcut(.escape, modifiers: [])
         }
         CommandMenu("Layers") {

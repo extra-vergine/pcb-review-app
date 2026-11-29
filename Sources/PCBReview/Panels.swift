@@ -16,6 +16,7 @@ struct LayerPanel: View {
                     .padding(.horizontal, 8)
             }
             VStack(spacing: 6) {
+                FindField()
                 Button { model.toggleMeasuring() } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "ruler").font(.system(size: 16))
