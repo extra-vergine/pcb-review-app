@@ -36,6 +36,7 @@ struct BoardCanvasView: View {
                 }
                 statusBar
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                MeasurePanel()
             }
             .onAppear {
                 viewport.size = geo.size
@@ -71,6 +72,10 @@ struct BoardCanvasView: View {
 
     /// A click on the origin marker moves the origin to the next corner; anywhere else selects.
     private func handleClick(_ p: CGPoint) {
+        if model.measuring {
+            model.measureClick(at: model.snapped(viewport.toBoard(p), radius: 8 / viewport.scale))
+            return
+        }
         if model.showOrigin {
             let o = viewport.toScreen(model.userOrigin)
             if hypot(o.x - p.x, o.y - p.y) <= 12 {
@@ -94,6 +99,7 @@ struct BoardCanvasView: View {
     private func installKeyMonitor() {
         guard keyMonitor == nil else { return }
         let box = windowBox
+        let model = model
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [viewport] event in
             // Only for this view's own window or tab.
             guard event.window === box.window else { return event }
@@ -118,6 +124,15 @@ struct BoardCanvasView: View {
             }
 
             guard mods.subtracting(.shift).isEmpty else { return event }
+            // Esc ends the measure tool, M starts or ends it.
+            if event.keyCode == 53, model.measuring {
+                model.toggleMeasuring()
+                return nil
+            }
+            if mods.isEmpty, event.charactersIgnoringModifiers?.lowercased() == "m", model.input != nil {
+                model.toggleMeasuring()
+                return nil
+            }
             let step: CGFloat = event.modifierFlags.contains(.shift) ? 200 : 40
             switch event.keyCode {
             case 123: viewport.pan(by: CGSize(width: -step, height: 0))   // left
@@ -188,11 +203,20 @@ struct BoardCanvasView: View {
         let inset = model.showRulers ? Self.rulerSize : 0
         let findings = model.sidePanel == .findings ? model.orderedFindings : []
         let selectedFinding = model.selectedFinding
+        var measureLine: (Point, Point)?
+        if model.measuring, let m = model.measurement,
+           let end = m.end ?? viewport.hover.map({ model.snapped($0, radius: 8 / viewport.scale) }) {
+            measureLine = (m.start, end)
+        }
+        let measureLabel = measureLine.map { units.format(MeasureNumbers(start: $0.0, end: $0.1).distance) } ?? ""
         return Canvas { ctx, size in
             FindingRenderer.draw(findings, selected: selectedFinding, in: ctx, transform: t)
             GuideRenderer.draw(guides, in: ctx, size: size, transform: t, origin: guideOrigin, units: units, inset: inset)
             BoardRenderer.drawOverlay(in: ctx, transform: t, origin: origin, dimensions: dims,
                                       dimensionColor: dimColor, units: units)
+            if let (a, b) = measureLine {
+                MeasureRenderer.draw(start: a, end: b, in: ctx, transform: t, label: measureLabel)
+            }
         }
     }
 

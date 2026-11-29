@@ -175,6 +175,9 @@ final class BoardModel: ObservableObject {
     @Published var errorMessage: String?
     /// Bumped to ask the canvas to zoom to fit.
     @Published var fitRequest = 0
+    /// The measure tool (see MeasureTool.swift).
+    @Published var measuring = false
+    @Published var measurement: Measurement?
 
     static let drawingsLayer = "Dwgs.User"
 
@@ -441,6 +444,7 @@ final class BoardModel: ObservableObject {
         drcFindings = nil
         drcStatus = nil
         missingModels = nil
+        measurement = nil
         lastTestRun = nil
         lastTestDuration = nil
         lastReportExport = nil
