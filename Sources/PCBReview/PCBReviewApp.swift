@@ -145,6 +145,7 @@ struct AppCommands: Commands {
     @FocusedObject private var focusedViewport: Viewport?
     @FocusedObject private var focusedThreeD: ThreeDController?
     @Environment(\.openWindow) private var openWindow
+    @ObservedObject private var recents = RecentBoards.shared
 
     private var model: BoardModel { focusedModel ?? idleModel }
     private var viewport: Viewport { focusedViewport ?? idleViewport }
@@ -153,6 +154,10 @@ struct AppCommands: Commands {
     /// Opens a board in this window when it is empty, otherwise in a new tab.
     private func openBoard() {
         guard let url = BoardModel.chooseBoardFile() else { return }
+        openBoard(url)
+    }
+
+    private func openBoard(_ url: URL) {
         if let m = focusedModel, m.input == nil {
             m.open(url)
         } else {
@@ -183,6 +188,20 @@ struct AppCommands: Commands {
             Divider()
             Button("Open Board…") { openBoard() }
                 .keyboardShortcut("o")
+            Menu("Open Recent") {
+                ForEach(recents.urls, id: \.self) { url in
+                    Button(recents.title(for: url)) {
+                        if FileManager.default.fileExists(atPath: url.path) {
+                            openBoard(url)
+                        } else {
+                            recents.remove(url)
+                        }
+                    }
+                }
+                if !recents.urls.isEmpty { Divider() }
+                Button("Clear Menu") { recents.clear() }
+                    .disabled(recents.urls.isEmpty)
+            }
         }
         CommandGroup(replacing: .saveItem) {
             Button(model.input == nil ? "Close" : "Close Board") {
@@ -537,5 +556,49 @@ struct MissingModelsStatus: View {
                 Text(s)
             }
         }
+    }
+}
+
+/// The boards opened lately, newest first, for File › Open Recent. Kept in the user
+/// defaults, so the list survives a relaunch, and also passed to macOS for the Dock menu.
+final class RecentBoards: ObservableObject {
+    static let shared = RecentBoards()
+    private static let key = "recentBoards"
+    private static let limit = 10
+
+    @Published private(set) var urls: [URL]
+
+    private init() {
+        let paths = UserDefaults.standard.stringArray(forKey: Self.key) ?? []
+        urls = paths.map { URL(fileURLWithPath: $0) }.filter { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
+    func add(_ url: URL) {
+        let u = url.standardizedFileURL
+        urls = Array(([u] + urls.filter { $0.standardizedFileURL != u }).prefix(Self.limit))
+        save()
+        NSDocumentController.shared.noteNewRecentDocumentURL(u)
+    }
+
+    /// The file name, plus its folder when two recent boards share a name.
+    func title(for url: URL) -> String {
+        let name = url.lastPathComponent
+        guard urls.filter({ $0.lastPathComponent == name }).count > 1 else { return name }
+        return "\(name) — \(url.deletingLastPathComponent().lastPathComponent)"
+    }
+
+    func remove(_ url: URL) {
+        urls.removeAll { $0 == url }
+        save()
+    }
+
+    func clear() {
+        urls = []
+        save()
+        NSDocumentController.shared.clearRecentDocuments(nil)
+    }
+
+    private func save() {
+        UserDefaults.standard.set(urls.map(\.path), forKey: Self.key)
     }
 }

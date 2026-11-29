@@ -433,7 +433,7 @@ final class BoardModel: ObservableObject {
             runAllTests()
             self.missingModels = nil
             if markMissingModels { findMissingModels() }
-            NSDocumentController.shared.noteNewRecentDocumentURL(url)
+            RecentBoards.shared.add(url)
         } catch {
             errorMessage = "\(url.lastPathComponent): \(error)"
         }
