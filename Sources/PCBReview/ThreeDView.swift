@@ -121,14 +121,14 @@ final class ThreeDController: ObservableObject {
         let y = -gap
         // The shadow lands on the far side of the board from the camera: below it when
         // looking from above, above it (a ceiling) when looking from below.
-        let fromBelow = pitch < 0
+        let fromBelow = sin(pitch) < 0
         shadowFloor.simdPosition = SIMD3(0, fromBelow ? thickness + gap - 0.00002 : y + 0.00002, 0)
         shadowFloor.simdEulerAngles = SIMD3(fromBelow ? .pi : 0, 0, 0)
         reflectionFloor.simdPosition = SIMD3(0, y, 0)
         (reflectionFloor.geometry as? SCNFloor)?.reflectionFalloffEnd = CGFloat(boardSize * 0.6)
-        shadowFloor.isHidden = !shadowOn || abs(pitch) < 0.02
+        shadowFloor.isHidden = !shadowOn || abs(sin(pitch)) < 0.02
         // From below, the reflecting floor would sit between the camera and the board.
-        reflectionFloor.isHidden = !reflectionOn || pitch < 0.02
+        reflectionFloor.isHidden = !reflectionOn || sin(pitch) < 0.02
     }
 
     // MARK: Building
@@ -234,7 +234,7 @@ final class ThreeDController: ObservableObject {
         SCNTransaction.commit()
         orientation.set(q)
         updateShadowFloor()
-        let exact = orthographic && pitch > 1.55
+        let exact = orthographic && sin(pitch) > 0.9998
         if exact != rulersExact { rulersExact = exact }
         updateRulers()
     }
@@ -348,8 +348,12 @@ final class ThreeDController: ObservableObject {
     /// Turns the view by a drag of `dx`, `dy` points (positive dy is downwards).
     func orbit(dx: CGFloat, dy: CGFloat) {
         let speed = Float(AppSettings.number(AppSettings.orbitSpeed, default: 1)) * 0.008
-        yaw -= Float(dx) * speed
-        pitch = max(-.pi / 2, min(.pi / 2, pitch + Float(dy) * speed))
+        // No stop at the top or bottom: the view keeps turning over, as in KiCad. Once it is
+        // upside down, a sideways drag turns the other way so the board still follows the mouse.
+        yaw -= Float(dx) * speed * (cos(pitch) < 0 ? -1 : 1)
+        pitch += Float(dy) * speed
+        if pitch > .pi { pitch -= 2 * .pi }
+        if pitch < -.pi { pitch += 2 * .pi }
         applyCamera()
     }
 
