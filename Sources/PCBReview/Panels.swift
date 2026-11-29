@@ -176,16 +176,22 @@ struct LayerPanel: View {
                 model.toggle(layer.name)
             } label: {
                 HStack {
-                    Text(layer.displayName)
-                        .lineLimit(1)
-                        .foregroundStyle(active ? Color.primary : Color.secondary)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(layer.displayName)
+                            .lineLimit(1)
+                            .foregroundStyle(active ? Color.primary : Color.secondary)
+                        if !layer.zoneNets.isEmpty {
+                            Text(layer.zoneNets.joined(separator: ", "))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                                .help("Nets filled by copper zones on this layer: " + layer.zoneNets.joined(separator: ", "))
+                        }
+                    }
                     Spacer(minLength: 0)
                     if let type = layer.copperType {
-                        Text(type)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .help("Layer type in KiCad's Board Setup")
+                        LayerTypeLabel(type: type, compact: true)
                     }
                 }
                 .contentShape(Rectangle())
@@ -429,7 +435,7 @@ struct BoardSummary: View {
                 ("Thickness", mm(b.thickness)),
                 ("Copper layers", "\(b.copperLayers.count)"),
             ])
-            InfoSection(title: "Copper layers", rows: b.copperLayers.map { ($0.fullName, $0.typeTitle) })
+            CopperLayersSection(board: b)
             InfoSection(title: "Contents", rows: [
                 ("Footprints", "\(b.footprints.count)"),
                 ("Pads", "\(b.pads.count)"),
@@ -654,6 +660,90 @@ struct ComponentSection: View {
                 status = "Saved to Downloads as \(target.lastPathComponent)."
             } catch {
                 status = "Download failed: \(error.localizedDescription)"
+            }
+        }
+    }
+}
+
+/// The look of each copper layer type, the same in the layer list, the Inspector and
+/// the PDF report: one symbol and one color per type. Red stays for errors.
+enum LayerTypeStyle {
+    static func symbol(_ type: String) -> String {
+        switch type {
+        case "power": return "bolt.fill"
+        case "signal": return "waveform.path"
+        case "mixed": return "circle.lefthalf.filled"
+        case "jumper": return "link"
+        default: return "square.stack.3d.up"
+        }
+    }
+
+    /// Red, green and blue from 0 to 1.
+    static func rgb(_ type: String) -> (Double, Double, Double) {
+        switch type {
+        case "power": return (0.93, 0.55, 0.0)   // orange
+        case "signal": return (0.0, 0.48, 0.95)  // blue
+        case "mixed": return (0.58, 0.35, 0.85)  // purple
+        default: return (0.5, 0.5, 0.5)          // gray
+        }
+    }
+
+    static func color(_ type: String) -> Color {
+        let c = rgb(type)
+        return Color(red: c.0, green: c.1, blue: c.2)
+    }
+
+    static func nsColor(_ type: String) -> NSColor {
+        let c = rgb(type)
+        return NSColor(srgbRed: c.0, green: c.1, blue: c.2, alpha: 1)
+    }
+
+    static func title(_ type: String) -> String {
+        Layer.typeTitle(type)
+    }
+}
+
+/// The colored symbol and name of a copper layer type, e.g. a bolt and "Power plane".
+struct LayerTypeLabel: View {
+    let type: String
+    var compact = false
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: LayerTypeStyle.symbol(type))
+            Text(compact && type == "power" ? "Power" : LayerTypeStyle.title(type))
+        }
+        .font(compact ? .caption : .callout)
+        .foregroundStyle(LayerTypeStyle.color(type))
+        .lineLimit(1)
+        .fixedSize()
+        .help("Layer type in KiCad's Board Setup: \(LayerTypeStyle.title(type))")
+    }
+}
+
+/// Each copper layer with its type and the nets its copper zones fill.
+struct CopperLayersSection: View {
+    let board: Board
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Copper layers").font(.headline)
+            ForEach(board.copperLayers, id: \.name) { l in
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(l.fullName).foregroundStyle(.secondary)
+                        let nets = board.zoneNets(on: l.name)
+                        if !nets.isEmpty {
+                            Text("Zones: " + nets.joined(separator: ", "))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .textSelection(.enabled)
+                        }
+                    }
+                    Spacer(minLength: 8)
+                    LayerTypeLabel(type: l.type)
+                }
+                .font(.callout)
             }
         }
     }

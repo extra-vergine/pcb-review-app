@@ -12,6 +12,8 @@ struct LayerInfo: Identifiable, Hashable {
     let visibleByDefault: Bool
     /// For copper layers: Signal, Power plane, Mixed or Jumper, from the board's layer table.
     var copperType: String? = nil
+    /// For copper layers: the nets its copper zones fill, e.g. GND.
+    var zoneNets: [String] = []
 }
 
 /// Paths drawn with one stroke width.
@@ -184,7 +186,8 @@ struct BoardScene {
         for (i, l) in board.copperLayers.enumerated() {
             infos.append(LayerInfo(name: l.name, displayName: l.fullName,
                                    color: LayerColors.copper(l.name, index: i, count: copperNames.count),
-                                   isCopper: true, visibleByDefault: true, copperType: l.typeTitle))
+                                   isCopper: true, visibleByDefault: true, copperType: l.type,
+                                   zoneNets: board.zoneNets(on: l.name)))
         }
         let technical = ["F.SilkS", "B.SilkS", "Edge.Cuts", "F.Mask", "B.Mask", "F.Paste", "B.Paste",
                          "F.Fab", "B.Fab", "F.CrtYd", "B.CrtYd", "Dwgs.User", "Cmts.User", "User.1"]

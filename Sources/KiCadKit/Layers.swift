@@ -14,7 +14,9 @@ public struct Layer: Equatable, Sendable {
     public var isCopper: Bool { name.hasSuffix(".Cu") }
 
     /// The layer type as Board Setup › Board Editor Layers shows it, for copper layers.
-    public var typeTitle: String {
+    public var typeTitle: String { Self.typeTitle(type) }
+
+    public static func typeTitle(_ type: String) -> String {
         switch type {
         case "signal": return "Signal"
         case "power": return "Power plane"
@@ -40,6 +42,17 @@ public struct StackupLayer: Equatable, Sendable {
 }
 
 public extension Board {
+    /// The nets that copper zones (not rule areas) fill on a layer, e.g. `["GND"]` for a
+    /// ground plane, in name order.
+    func zoneNets(on layer: String) -> [String] {
+        var nets = Set<String>()
+        for z in zones where !z.isRuleArea {
+            guard let net = z.net, !net.isEmpty, expandLayers(z.layers).contains(layer) else { continue }
+            nets.insert(net)
+        }
+        return nets.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
     /// Copper layers in physical order, top to bottom.
     var copperLayers: [Layer] {
         let cu = layers.filter(\.isCopper)

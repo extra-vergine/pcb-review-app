@@ -62,7 +62,23 @@ enum FindingsReport {
         if let layers = board?.copperLayers, !layers.isEmpty {
             add("Copper layers", size: 14, weight: .semibold, style: para(6, 4))
             for l in layers {
-                add("• \(l.fullName): \(l.typeTitle)", size: 10, style: para(0, 1, indent: 8))
+                // Name, then the type in its color (as in the app), then the zone nets.
+                let line = NSMutableAttributedString(string: "• \(l.fullName)   ", attributes: [
+                    .font: NSFont.systemFont(ofSize: 10), .foregroundColor: NSColor.black,
+                ])
+                line.append(NSAttributedString(string: "■ " + l.typeTitle, attributes: [
+                    .font: NSFont.systemFont(ofSize: 10, weight: .semibold),
+                    .foregroundColor: LayerTypeStyle.nsColor(l.type),
+                ]))
+                let nets = board?.zoneNets(on: l.name) ?? []
+                if !nets.isEmpty {
+                    line.append(NSAttributedString(string: "   zones: " + nets.joined(separator: ", "), attributes: [
+                        .font: NSFont.systemFont(ofSize: 10), .foregroundColor: gray,
+                    ]))
+                }
+                line.append(NSAttributedString(string: "\n"))
+                line.addAttribute(.paragraphStyle, value: para(0, 1, indent: 8), range: NSRange(location: 0, length: line.length))
+                out.append(line)
             }
         }
 
