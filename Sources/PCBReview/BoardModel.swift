@@ -607,16 +607,17 @@ final class BoardModel: ObservableObject {
         }
         selection = f.items.first
         // Zoom in on the spot: the items with some room around them when they are small,
-        // otherwise (long tracks, zones) an area about 8 mm across around the closest point.
+        // otherwise (long tracks, zones) an area about 20 mm across around the closest point.
         let a = f.area
-        var c = f.location, w = 8.0, h = 8.0
+        var c = f.location, w = 20.0, h = 20.0
         if f.kind == .ruleNotChecked || !(c.x.isFinite && c.y.isFinite) {
             c = Point((a.minX + a.maxX) / 2, (a.minY + a.maxY) / 2)
         }
         if a.width <= 8, a.height <= 8, a.width > 0 || a.height > 0 {
+            // Small items: about 2.5 times the earlier view, so some surroundings show.
             c = Point((a.minX + a.maxX) / 2, (a.minY + a.maxY) / 2)
-            w = max(a.width * 1.5, 3)
-            h = max(a.height * 1.5, 3)
+            w = max(a.width * 3.75, 8)
+            h = max(a.height * 3.75, 8)
         }
         let r = Rect(minX: c.x - w / 2, minY: c.y - h / 2, maxX: c.x + w / 2, maxY: c.y + h / 2)
         // The zoom happens in the 2D view.

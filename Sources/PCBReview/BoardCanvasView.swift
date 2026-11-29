@@ -21,6 +21,7 @@ struct BoardCanvasView: View {
                 overlayCanvas
                     .allowsHitTesting(false)
                 missingModelMarks
+                findingItemMarks
                 EventCaptureView(
                     onClick: handleClick,
                     onDrag: { viewport.pan(by: $0) },
@@ -164,6 +165,22 @@ struct BoardCanvasView: View {
                     ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(options.backgroundColor))
                 }
             }
+        }
+    }
+
+    /// The items of the selected finding, flashing red like the missing-model marks.
+    @ViewBuilder private var findingItemMarks: some View {
+        if let f = model.selectedFinding, !f.items.isEmpty, let board = model.input?.board {
+            let shapes = FindingItemShapes(items: f.items, board: board)
+            let t = viewport.transform
+            TimelineView(.periodic(from: .now, by: 0.5)) { timeline in
+                let on = Int(timeline.date.timeIntervalSinceReferenceDate * 2) % 2 == 0
+                Canvas { ctx, _ in
+                    guard on else { return }
+                    shapes.draw(in: ctx, transform: t)
+                }
+            }
+            .allowsHitTesting(false)
         }
     }
 
@@ -598,5 +615,54 @@ struct EventCaptureView: NSViewRepresentable {
         }
 
         override func magnify(with e: NSEvent) { onMagnify?(e.magnification, location(e)) }
+    }
+}
+
+/// The outlines of a finding's items in board coordinates, for the flashing marks.
+struct FindingItemShapes {
+    var fill = Path()
+    var outline = Path()
+    var tracks: [(path: Path, width: Double)] = []
+
+    init(items: [BoardItem], board: Board) {
+        for item in items {
+            switch item {
+            case .pad(let f, let p):
+                guard board.footprints.indices.contains(f), board.footprints[f].pads.indices.contains(p) else { continue }
+                fill.addLines(board.footprints[f].pads[p].outline.map(\.cg)); fill.closeSubpath()
+            case .footprint(let f):
+                guard board.footprints.indices.contains(f), let b = board.footprints[f].courtyardBounds else { continue }
+                fill.addRect(CGRect(x: b.minX, y: b.minY, width: b.width, height: b.height))
+            case .track(let i):
+                guard board.tracks.indices.contains(i) else { continue }
+                var p = Path()
+                p.addLines(board.tracks[i].centerline.map(\.cg))
+                tracks.append((p, board.tracks[i].width))
+            case .via(let i):
+                guard board.vias.indices.contains(i) else { continue }
+                let v = board.vias[i]
+                fill.addEllipse(in: CGRect(x: v.position.x - v.size / 2, y: v.position.y - v.size / 2, width: v.size, height: v.size))
+            case .zone(let i):
+                // Zones are large: only their outline flashes.
+                guard board.zones.indices.contains(i) else { continue }
+                outline.addLines(board.zones[i].outline.map(\.cg)); outline.closeSubpath()
+            }
+        }
+    }
+
+    func draw(in ctx: GraphicsContext, transform t: ViewTransform) {
+        let a = t.affine
+        let red = Color.red
+        for tr in tracks {
+            let w = max(CGFloat(tr.width) * t.scale, 2)
+            ctx.stroke(tr.path.applying(a), with: .color(.white), style: StrokeStyle(lineWidth: w + 4, lineCap: .round, lineJoin: .round))
+            ctx.stroke(tr.path.applying(a), with: .color(red), style: StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round))
+        }
+        let f = fill.applying(a)
+        ctx.stroke(f, with: .color(.white), lineWidth: 4)
+        ctx.fill(f, with: .color(red.opacity(0.85)))
+        let o = outline.applying(a)
+        ctx.stroke(o, with: .color(.white), lineWidth: 4)
+        ctx.stroke(o, with: .color(red), lineWidth: 2)
     }
 }

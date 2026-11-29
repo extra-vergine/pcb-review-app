@@ -90,10 +90,7 @@ struct MeasurePanel: View {
 
     var body: some View {
         if model.measuring {
-            let units = model.units, o = model.userOrigin
-            func xy(_ p: Point) -> String {
-                "X \(units.format(p.x - o.x, withUnit: false))  Y \(units.format(o.y - p.y, withUnit: false))"
-            }
+            let units = model.units
             VStack(alignment: .leading, spacing: 4) {
                 Label("Measure", systemImage: "ruler").font(.headline)
                 if let m = model.measurement {
@@ -123,6 +120,11 @@ struct MeasurePanel: View {
             .padding(model.showRulers ? BoardCanvasView.rulerSize + 8 : 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
         }
+    }
+
+    private func xy(_ p: Point) -> String {
+        let units = model.units, o = model.userOrigin
+        return "X \(units.format(p.x - o.x, withUnit: false))  Y \(units.format(o.y - p.y, withUnit: false))"
     }
 
     private func row(_ title: String, _ value: String) -> some View {
