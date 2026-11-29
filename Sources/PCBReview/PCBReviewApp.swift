@@ -198,7 +198,10 @@ struct ViewCommands: Commands {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppSettings.applyAppearance()
-        if let url = Bundle.module.url(forResource: "AppIcon", withExtension: "png"), let icon = NSImage(contentsOf: url) {
+        // Started with `swift run` there is no app bundle, so give the Dock an icon. The
+        // installed app uses its own icon, which macOS draws in the current style.
+        if Bundle.main.bundleIdentifier == nil,
+           let url = Bundle.module.url(forResource: "AppIcon", withExtension: "png"), let icon = NSImage(contentsOf: url) {
             NSApp.applicationIconImage = icon
         }
         NSApp.setActivationPolicy(.regular)

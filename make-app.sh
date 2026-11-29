@@ -33,6 +33,20 @@ for s in 16 32 128 256 512; do
 done
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 
+# The current macOS icon (artwork that fills the whole tile, with the system's own shape and
+# light), from Icon/AppIcon.icon. Needs Xcode 26 or later; older Xcodes keep the .icns above.
+ICON_NAME_KEY=""
+if xcrun actool --version >/dev/null 2>&1 && \
+   xcrun actool "Icon/AppIcon.icon" --compile "$APP/Contents/Resources" \
+        --platform macosx --minimum-deployment-target 13.0 --app-icon AppIcon \
+        --output-partial-info-plist "$OUT/icon-info.plist" >/dev/null 2>&1 && \
+   [ -f "$APP/Contents/Resources/Assets.car" ]; then
+    ICON_NAME_KEY="<key>CFBundleIconName</key><string>AppIcon</string>"
+    echo "Icon: compiled with actool for the current macOS style."
+else
+    echo "Icon: using AppIcon.icns (this Xcode cannot compile Icon/AppIcon.icon)."
+fi
+
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -43,6 +57,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleIdentifier</key><string>com.extra-vergine.pcbreview</string>
     <key>CFBundleExecutable</key><string>PCBReview</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
+    $ICON_NAME_KEY
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$VERSION</string>
     <key>CFBundleVersion</key><string>$VERSION</string>
