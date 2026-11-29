@@ -127,8 +127,14 @@ struct FindingsPanel: View {
     private var list: some View {
         let groups = model.findingGroups
         return List {
+            // Suite titles are ordinary rows, not section headers: a pinned header could sit
+            // over the first group and swallow its clicks.
             ForEach(groups) { group in
-                Section {
+                Group {
+                    suiteHeader(group.suite)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 6)
                     if group.kinds.isEmpty {
                         Label("No findings", systemImage: "checkmark.circle")
                             .foregroundStyle(.secondary)
@@ -164,18 +170,20 @@ struct FindingsPanel: View {
                             }
                         }
                     }
-                } header: {
-                    suiteHeader(group.suite)
                 }
             }
             if let r = model.report {
-                Section("Rules used") {
+                Group {
+                    Text("Rules used")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 6)
                     ForEach(r.applied, id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
                     ForEach(r.profile?.notes ?? [], id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
                 }
             }
         }
-        .listStyle(.sidebar)
+        .listStyle(.inset)
     }
 
     private func suiteHeader(_ suite: CheckSuite) -> some View {
