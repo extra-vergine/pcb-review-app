@@ -105,19 +105,46 @@ struct FindingsPanel: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
             }
-            HStack {
-                Button(model.drcFindings == nil ? "Cross-check with KiCad DRC" : "Run KiCad DRC Again") { model.runKiCadDRC() }
-                    .disabled(model.isRunningDRC)
-                    .help("Runs kicad-cli pcb drc on the board file and lists its results in their own section")
-                if model.isRunningDRC { ProgressView().controlSize(.small) }
+            HStack(alignment: .top, spacing: 8) {
+                VStack(spacing: 3) {
+                    Button {
+                        model.runAllTests()
+                    } label: {
+                        Text("Run Tests Again").frame(maxWidth: .infinity)
+                    }
+                    .disabled(model.isChecking || model.isRunningDRC || model.input == nil)
+                    .help("Runs all the checks again, KiCad's own DRC included (⇧⌘K)")
+                    stamp(model.isChecking || model.isRunningDRC ? "Running…" : model.lastTestRun.map { "Last run " + Self.when($0) })
+                }
+                .frame(maxWidth: .infinity)
+                VStack(spacing: 3) {
+                    Button {
+                        FindingsReport.export(model: model)
+                    } label: {
+                        Text("Export PDF Report…").frame(maxWidth: .infinity)
+                    }
+                    .disabled(model.report == nil)
+                    .help("Saves every finding, grouped by check, with the board name, the date and the counts, as a PDF")
+                    stamp(model.lastReportExport.map { "Last saved " + Self.when($0) })
+                }
+                .frame(maxWidth: .infinity)
             }
-            Button("Export PDF Report…") { FindingsReport.export(model: model) }
-                .disabled(model.report == nil)
-                .help("Saves every finding, grouped by check, with the board name, the date and the counts, as a PDF")
             if let status = model.drcStatus {
                 Text(status).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    private func stamp(_ text: String?) -> some View {
+        Text(text ?? " ")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+    }
+
+    static func when(_ date: Date) -> String {
+        DateFormatter.localizedString(from: date, dateStyle: .short, timeStyle: .short)
     }
 
     /// A count with its symbol, 1.5 times the list's symbol size; a click filters the list to it

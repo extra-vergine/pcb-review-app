@@ -293,6 +293,21 @@ final class BoardModel: ObservableObject {
     /// Findings from KiCad's own DRC (`kicad-cli`), nil until it has run for this board.
     @Published private(set) var drcFindings: [Finding]?
     @Published private(set) var isRunningDRC = false
+    /// When all the tests (our checks and KiCad's DRC) last finished, and when the PDF report was last saved.
+    @Published private(set) var lastTestRun: Date?
+    @Published var lastReportExport: Date?
+
+    /// Runs every test: the app's checks and, when KiCad is installed, KiCad's own DRC.
+    func runAllTests() {
+        runChecks()
+        runKiCadDRC()
+    }
+
+    private var drcGeneration = 0
+
+    private func noteTestsFinished() {
+        if !isChecking && !isRunningDRC { lastTestRun = Date() }
+    }
     @Published private(set) var drcStatus: String?
 
     /// Paper, orientation and margins from File › Page Setup.
@@ -383,7 +398,9 @@ final class BoardModel: ObservableObject {
             self.selectedFindingID = nil
             self.drcFindings = nil
             self.drcStatus = nil
-            runChecks()
+            self.lastTestRun = nil
+            self.lastReportExport = nil
+            runAllTests()
             self.missingModels = nil
             if markMissingModels { findMissingModels() }
             NSDocumentController.shared.noteNewRecentDocumentURL(url)
@@ -410,6 +427,10 @@ final class BoardModel: ObservableObject {
         drcFindings = nil
         drcStatus = nil
         missingModels = nil
+        lastTestRun = nil
+        lastReportExport = nil
+        drcGeneration += 1
+        isRunningDRC = false
     }
 
     /// Looks up which parts have a missing 3D model, for the marks in the 2D view.
@@ -445,6 +466,7 @@ final class BoardModel: ObservableObject {
                 guard generation == self.checkGeneration else { return }
                 self.report = report
                 self.isChecking = false
+                self.noteTestsFinished()
                 if let id = self.selectedFindingID, id < BoardModel.drcIDBase, id >= report.findings.count { self.selectedFindingID = nil }
             }
         }
@@ -499,9 +521,11 @@ final class BoardModel: ObservableObject {
     func runKiCadDRC() {
         guard let url, let board = input?.board else { return }
         guard let cli = Self.kicadCLI else {
-            drcStatus = "kicad-cli was not found. Install KiCad in /Applications to use the cross-check."
+            drcStatus = "KiCad DRC was skipped: kicad-cli was not found. Install KiCad in /Applications to include it."
             return
         }
+        drcGeneration += 1
+        let generation = drcGeneration
         isRunningDRC = true
         drcStatus = "Running KiCad DRC…"
         let idBase = Self.drcIDBase
@@ -537,10 +561,11 @@ final class BoardModel: ObservableObject {
             }
             let status = message
             await MainActor.run {
-                guard self.url == url else { return }
+                guard generation == self.drcGeneration else { return }
                 self.isRunningDRC = false
                 self.drcStatus = status
                 if let result { self.drcFindings = result }
+                self.noteTestsFinished()
             }
         }
     }

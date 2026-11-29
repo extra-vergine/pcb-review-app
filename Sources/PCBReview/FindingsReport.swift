@@ -17,7 +17,9 @@ enum FindingsReport {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let text = content(model: model)
         let paper = NSPrintInfo.shared.paperSize
-        if !write(text, to: url, pageSize: paper.width > 100 ? paper : CGSize(width: 595, height: 842)) {
+        if write(text, to: url, pageSize: paper.width > 100 ? paper : CGSize(width: 595, height: 842)) {
+            model.lastReportExport = Date()
+        } else {
             model.errorMessage = "Could not write \(url.lastPathComponent)."
         }
     }

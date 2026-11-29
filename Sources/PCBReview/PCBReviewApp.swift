@@ -79,7 +79,7 @@ struct PCBReviewApp: App {
                 Button("Previous Finding") { model.stepFinding(by: -1) }
                     .keyboardShortcut("[")
                 Divider()
-                Button("Run Checks Again") { model.runChecks() }
+                Button("Run Tests Again") { model.runAllTests() }
                     .keyboardShortcut("k", modifiers: [.command, .shift])
                 Button("Copy Findings as Text") { model.copyFindings() }
                     .keyboardShortcut("c", modifiers: [.command, .shift])
