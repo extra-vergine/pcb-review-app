@@ -37,7 +37,11 @@ struct BoardCanvasView: View {
             }
             .onAppear {
                 viewport.size = geo.size
-                if viewport.autoFit { fit() }
+                if let r = model.focusRequest, r.pending {
+                    // A finding was clicked while the 3D view was showing.
+                    viewport.fit(r.rect, auto: false)
+                    model.focusRequest?.pending = false
+                } else if viewport.autoFit { fit() }
                 installKeyMonitor()
             }
             .onDisappear(perform: removeKeyMonitor)
@@ -47,7 +51,10 @@ struct BoardCanvasView: View {
             }
             .onChange(of: model.fitRequest) { _ in fit() }
             .onChange(of: model.focusRequest) { r in
-                if let r { viewport.fit(r.rect, auto: false) }
+                if let r, r.pending {
+                    viewport.fit(r.rect, auto: false)
+                    model.focusRequest?.pending = false
+                }
             }
         }
         .coordinateSpace(name: Self.space)

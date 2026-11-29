@@ -98,6 +98,8 @@ struct FindingGroup: Identifiable {
 struct FocusRequest: Equatable {
     var rect: Rect
     var serial: Int
+    /// True until the 2D view has zoomed to it.
+    var pending = true
 }
 
 /// App state: the open board, which layers are active, the view options and the selection.
@@ -596,11 +598,21 @@ final class BoardModel: ObservableObject {
             }
         }
         selection = f.items.first
-        // Show the items with some room around them, at least 3 mm across.
-        var r = f.area
-        let w = max(r.width, 3), h = max(r.height, 3)
-        let c = Point((r.minX + r.maxX) / 2, (r.minY + r.maxY) / 2)
-        r = Rect(minX: c.x - w * 0.75, minY: c.y - h * 0.75, maxX: c.x + w * 0.75, maxY: c.y + h * 0.75)
+        // Zoom in on the spot: the items with some room around them when they are small,
+        // otherwise (long tracks, zones) an area about 8 mm across around the closest point.
+        let a = f.area
+        var c = f.location, w = 8.0, h = 8.0
+        if f.kind == .ruleNotChecked || !(c.x.isFinite && c.y.isFinite) {
+            c = Point((a.minX + a.maxX) / 2, (a.minY + a.maxY) / 2)
+        }
+        if a.width <= 8, a.height <= 8, a.width > 0 || a.height > 0 {
+            c = Point((a.minX + a.maxX) / 2, (a.minY + a.maxY) / 2)
+            w = max(a.width * 1.5, 3)
+            h = max(a.height * 1.5, 3)
+        }
+        let r = Rect(minX: c.x - w / 2, minY: c.y - h / 2, maxX: c.x + w / 2, maxY: c.y + h / 2)
+        // The zoom happens in the 2D view.
+        if viewMode != .twoD { viewMode = .twoD }
         focusRequest = FocusRequest(rect: r, serial: (focusRequest?.serial ?? 0) + 1)
     }
 
