@@ -687,6 +687,18 @@ enum BoardTextures {
         Color(.sRGB, red: c.r + (1 - c.r) * lighten, green: c.g + (1 - c.g) * lighten, blue: c.b + (1 - c.b) * lighten, opacity: 1)
     }
 
+    /// Copper drawn as shapes and texts on F.Cu / B.Cu (logos, footprint copper, copper text),
+    /// on the board and in the footprints.
+    static func drawCopperGraphics(_ cu: LayerPaths, components: Bool, color: Color, in c: inout GraphicsContext) {
+        let line = { (w: Double) in StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round) }
+        c.fill(cu.filledGraphics, with: .color(color))
+        for g in cu.graphics { c.stroke(g.path, with: .color(color), style: line(g.width)) }
+        if components {
+            c.fill(cu.componentFilled, with: .color(color))
+            for g in cu.componentGraphics { c.stroke(g.path, with: .color(color), style: line(g.width)) }
+        }
+    }
+
     static func draw(scene: BoardScene, bounds: Rect, side: String, options o: Options, in ctx: GraphicsContext, size: CGSize) {
         let look = o.look
         let t = ViewTransform.fitting(bounds, in: size, margin: 1)
@@ -705,6 +717,7 @@ enum BoardTextures {
             }
             // Vias stay tented under the mask; pads are mask openings with the copper finish.
             if o.vias { c.fill(scene.viaPaths, with: .color(copperColor)) }
+            drawCopperGraphics(cu, components: o.components, color: copperColor, in: &c)
             if o.components { c.fill(cu.pads, with: .color(color(look.finish))) }
         }
         // Mask openings drawn in the footprints and on the board (F.Mask / B.Mask shapes,
@@ -721,6 +734,7 @@ enum BoardTextures {
                         l.stroke(g.path, with: .color(finish), style: StrokeStyle(lineWidth: g.width, lineCap: .round, lineJoin: .round))
                     }
                     if o.vias { l.fill(scene.viaPaths, with: .color(finish)) }
+                    drawCopperGraphics(cu, components: o.components, color: finish, in: &l)
                     if o.components { l.fill(cu.pads, with: .color(finish)) }
                 }
                 // Keep only what lies inside an opening. Each shape is filled on its own,
