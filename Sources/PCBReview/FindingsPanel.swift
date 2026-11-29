@@ -98,7 +98,7 @@ struct FindingsPanel: View {
                     count(r.count(.info), .info)
                     Spacer()
                     Text(String(format: "%.1f s", model.lastTestDuration ?? r.seconds))
-                        .font(.system(size: NSFont.preferredFont(forTextStyle: .callout).pointSize * 1.5).monospacedDigit())
+                        .font(.system(size: NSFont.preferredFont(forTextStyle: .callout).pointSize * 1.25).monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
                 .font(.callout.monospacedDigit())
@@ -161,7 +161,7 @@ struct FindingsPanel: View {
                 Image(systemName: s.symbol)
                     .font(.system(size: NSFont.preferredFont(forTextStyle: .callout).pointSize * 1.5))
                 Text("\(n)")
-                    .font(.system(size: NSFont.preferredFont(forTextStyle: .callout).pointSize * 1.5).monospacedDigit())
+                    .font(.system(size: NSFont.preferredFont(forTextStyle: .callout).pointSize * 1.25).monospacedDigit())
             }
             .foregroundStyle(n == 0 ? Color.secondary : s.color)
             .contentShape(Rectangle())
