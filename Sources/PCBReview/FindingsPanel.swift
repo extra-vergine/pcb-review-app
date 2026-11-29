@@ -118,10 +118,23 @@ struct FindingsPanel: View {
         }
     }
 
+    /// A count with its symbol, 1.5 times the list's symbol size; a click filters the list to it
+    /// (info has no filter of its own, so it shows all).
     private func count(_ n: Int, _ s: FindingSeverity) -> some View {
-        Label("\(n)", systemImage: s.symbol)
+        let filter: FindingFilter = s == .error ? .errors : s == .warning ? .warnings : .all
+        return Button {
+            model.findingFilter = filter
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: s.symbol)
+                    .font(.system(size: NSFont.preferredFont(forTextStyle: .callout).pointSize * 1.5))
+                Text("\(n)")
+            }
             .foregroundStyle(n == 0 ? Color.secondary : s.color)
-            .help("\(n) \(s.title.lowercased())\(n == 1 ? "" : "s")")
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("\(n) \(s.title.lowercased())\(n == 1 ? "" : "s"). Click to show " + (filter == .all ? "all findings" : "only these"))
     }
 
     private var list: some View {
