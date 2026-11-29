@@ -288,9 +288,9 @@ struct FindingDetail: View {
                     .font(.headline)
                 Spacer()
                 Button { model.stepFinding(by: -1) } label: { Image(systemName: "chevron.up") }
-                    .help("Previous finding (⌘[)")
+                    .help("Previous finding (⌘↑)")
                 Button { model.stepFinding(by: 1) } label: { Image(systemName: "chevron.down") }
-                    .help("Next finding (⌘])")
+                    .help("Next finding (⌘↓)")
             }
             Text(finding.message).font(.callout).textSelection(.enabled)
             let units = model.units

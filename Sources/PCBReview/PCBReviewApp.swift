@@ -74,10 +74,10 @@ struct PCBReviewApp: App {
                 Divider()
             }
             CommandMenu("Checks") {
-                Button("Next Finding") { model.stepFinding(by: 1) }
-                    .keyboardShortcut("]")
                 Button("Previous Finding") { model.stepFinding(by: -1) }
-                    .keyboardShortcut("[")
+                    .keyboardShortcut(.upArrow)
+                Button("Next Finding") { model.stepFinding(by: 1) }
+                    .keyboardShortcut(.downArrow)
                 Divider()
                 Button("Run Tests Again") { model.runAllTests() }
                     .keyboardShortcut("k", modifiers: [.command, .shift])
