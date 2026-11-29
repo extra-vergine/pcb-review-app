@@ -94,7 +94,9 @@ struct FindingsPanel: View {
                     count(r.count(.warning), .warning)
                     count(r.count(.info), .info)
                     Spacer()
-                    Text(String(format: "%.1f s", r.seconds)).foregroundStyle(.secondary)
+                    Text(String(format: "%.1f s", r.seconds))
+                        .font(.system(size: NSFont.preferredFont(forTextStyle: .callout).pointSize * 1.5).monospacedDigit())
+                        .foregroundStyle(.secondary)
                 }
                 .font(.callout.monospacedDigit())
                 Picker("", selection: $model.findingFilter) {
