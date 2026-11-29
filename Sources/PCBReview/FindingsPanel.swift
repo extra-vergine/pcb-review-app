@@ -13,6 +13,8 @@ struct SidePanelView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            .controlSize(.large)
+            .font(.headline)
             .padding(8)
             Divider()
             switch model.sidePanel {
