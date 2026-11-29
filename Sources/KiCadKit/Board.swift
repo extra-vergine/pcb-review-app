@@ -23,6 +23,8 @@ public struct Board: Sendable {
     public var auxAxisOrigin: Point?
     /// The grid origin from `(setup (grid_origin x y))`.
     public var gridOrigin: Point?
+    /// `(setup (pad_to_mask_clearance ..))`: how far pad mask openings grow past the copper, mm.
+    public var padToMaskClearance: Double?
 
     /// The user origin used for coordinates and rulers: the drill/place
     /// origin if set, else the grid origin, else (0, 0).
@@ -113,6 +115,11 @@ public struct Pad: Sendable {
     /// Owning footprint reference, e.g. `R24`.
     public var footprintReference: String
     public var uuid: String?
+    /// `(solder_mask_margin ..)` of the pad, else of its footprint; nil to use the board's.
+    public var maskMargin: Double? = nil
+
+    /// How far the mask opening grows past the pad copper, mm (may be negative).
+    public func maskExpansion(on board: Board) -> Double { maskMargin ?? board.padToMaskClearance ?? 0 }
 
     public var isPlated: Bool { kind == .thruHole }
     public var copperLayers: [String] { layers.filter { $0.hasSuffix(".Cu") } }

@@ -42,6 +42,7 @@ public enum BoardParser {
         board.copperFinish = root.child("setup")?.child("stackup")?.text("copper_finish")
         board.auxAxisOrigin = root.child("setup")?.point("aux_axis_origin")
         board.gridOrigin = root.child("setup")?.point("grid_origin")
+        board.padToMaskClearance = root.child("setup")?.value("pad_to_mask_clearance")
 
         for item in root.items.dropFirst() {
             switch item.head ?? "" {
@@ -137,7 +138,10 @@ public enum BoardParser {
         for item in node.items.dropFirst() {
             switch item.head ?? "" {
             case "pad":
-                if let p = parsePad(item, toBoard: toBoard, reference: reference, board: board) { pads.append(p) }
+                if var p = parsePad(item, toBoard: toBoard, reference: reference, board: board) {
+                    p.maskMargin = item.value("solder_mask_margin") ?? node.value("solder_mask_margin")
+                    pads.append(p)
+                }
             case "fp_line", "fp_arc", "fp_circle", "fp_rect", "fp_poly", "fp_curve":
                 if let g = parseGraphic(item, transform: toBoard) { graphics.append(g) }
             case "zone":

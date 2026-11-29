@@ -703,6 +703,40 @@ enum BoardTextures {
             if o.vias { c.fill(scene.viaPaths, with: .color(copperColor)) }
             if o.components { c.fill(cu.pads, with: .color(color(look.finish))) }
         }
+        // Mask openings drawn in the footprints and on the board (F.Mask / B.Mask shapes,
+        // lines, zones and pad openings with their expansion): the copper shows through
+        // with its finish, and the bare board material where there is no copper.
+        if look.hasMask, let mask = scene.paths["\(side).Mask"] {
+            c.drawLayer { l in
+                l.fill(Path(CGRect(x: bounds.minX - 1, y: bounds.minY - 1, width: bounds.width + 2, height: bounds.height + 2)),
+                       with: .color(color(look.material)))
+                if let cu = copper {
+                    let finish = color(look.finish)
+                    if o.zoneFills { l.fill(cu.zoneFills, with: .color(finish)) }
+                    for g in cu.tracks {
+                        l.stroke(g.path, with: .color(finish), style: StrokeStyle(lineWidth: g.width, lineCap: .round, lineJoin: .round))
+                    }
+                    if o.vias { l.fill(scene.viaPaths, with: .color(finish)) }
+                    if o.components { l.fill(cu.pads, with: .color(finish)) }
+                }
+                // Keep only what lies inside an opening. Each shape is filled on its own,
+                // so overlapping openings add up instead of cancelling.
+                l.blendMode = .destinationIn
+                l.drawLayer { m in
+                    let white = GraphicsContext.Shading.color(.white)
+                    let line = { (w: Double) in StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round) }
+                    m.fill(mask.filledGraphics, with: white)
+                    m.fill(mask.zoneFills, with: white)
+                    for g in mask.graphics { m.stroke(g.path, with: white, style: line(g.width)) }
+                    if o.components {
+                        m.fill(mask.componentFilled, with: white)
+                        for g in mask.componentGraphics { m.stroke(g.path, with: white, style: line(g.width)) }
+                        m.fill(mask.padOpenings, with: white)
+                        for g in mask.padOpeningMargins { m.stroke(g.path, with: white, style: line(g.width)) }
+                    }
+                }
+            }
+        }
         let silkColor = color(look.silk)
         if o.layers.contains("\(side).SilkS"), let silk = scene.paths["\(side).SilkS"] {
             c.fill(silk.filledGraphics, with: .color(silkColor))

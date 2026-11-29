@@ -28,6 +28,14 @@ final class BoardParserTests: XCTestCase {
         XCTAssertEqual(board.stackup.first { $0.name == "dielectric 2" }?.thickness, 1.065)
     }
 
+    func testLayerTypesAndZoneNets() {
+        XCTAssertEqual(board.copperLayers.map(\.type), ["signal", "power", "power", "signal"])
+        XCTAssertEqual(board.copperLayers[1].typeTitle, "Power plane")
+        XCTAssertEqual(board.zoneNets(on: "In1.Cu"), ["/Power/PRI_GND", "GND"])
+        XCTAssertEqual(board.zoneNets(on: "In2.Cu"), ["+3V3", "VPOE"])
+        XCTAssertEqual(board.padToMaskClearance, 0)
+    }
+
     func testItemCounts() {
         XCTAssertEqual(board.footprints.count, 108)
         XCTAssertEqual(board.pads.count, 466)

@@ -32,6 +32,9 @@ struct LayerPaths {
     /// Footprint graphics (silkscreen, fab, courtyard), hidden with the components.
     var componentGraphics: [StrokeGroup] = []
     var componentFilled = Path()
+    /// Mask layers only: pad openings grown by the mask expansion, for the 3D faces.
+    var padOpenings = Path()
+    var padOpeningMargins: [StrokeGroup] = []
 }
 
 /// A component drawn as a body: the footprint's fabrication outline (or courtyard,
@@ -118,10 +121,21 @@ struct BoardScene {
         // Pads, on each copper layer they occupy.
         var holes = Path()   // via holes
         var padHoles = Path()
+        var marginGroups: [String: [Double: Path]] = [:]
         for pad in board.pads {
             let outline = pad.outline
             for layer in pad.copperLayers {
                 polygon(outline, into: &paths[layer, default: LayerPaths()].pads)
+            }
+            // Mask openings: the pad shape, grown by the mask expansion when it is positive.
+            let expansion = pad.maskExpansion(on: board)
+            for layer in pad.layers where layer.hasSuffix(".Mask") {
+                polygon(outline, into: &paths[layer, default: LayerPaths()].padOpenings)
+                if expansion > 0 {
+                    var ring = Path()
+                    ring.addLines(outline.map(\.cg)); ring.closeSubpath()
+                    marginGroups[layer, default: [:]][expansion * 2, default: Path()].addPath(ring)
+                }
             }
             if let d = pad.drill {
                 let c = pad.position + (d.offset?.rotated(byDegrees: pad.rotation) ?? Point(0, 0))
@@ -131,6 +145,10 @@ struct BoardScene {
                     circle(c, d.diameter / 2, into: &padHoles)
                 }
             }
+        }
+
+        for (layer, groups) in marginGroups {
+            paths[layer, default: LayerPaths()].padOpeningMargins = groups.map { StrokeGroup(width: $0.key, path: $0.value) }
         }
 
         // Vias.
