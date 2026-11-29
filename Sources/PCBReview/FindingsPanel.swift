@@ -153,7 +153,7 @@ struct FindingsPanel: View {
                             .foregroundStyle(.secondary)
                     }
                     ForEach(group.kinds) { k in
-                        let key = "\(group.id)|\(k.kind)"
+                        let key = k.id
                         // Expansion is kept here, not in the row, so it survives list updates; long
                         // lists show their rows in pages, which keeps opening them quick.
                         DisclosureGroup(isExpanded: Binding(

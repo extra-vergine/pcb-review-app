@@ -83,9 +83,11 @@ enum FindingFilter: String, CaseIterable {
 /// One section of the findings list.
 struct FindingGroup: Identifiable {
     struct Kind: Identifiable {
+        var suite: CheckSuite
         var kind: CheckKind
         var findings: [Finding]
-        var id: CheckKind { kind }
+        /// Unique across suites: KiCad rules and the fab both have, say, a Copper clearance group.
+        var id: String { "\(suite)|\(kind)" }
     }
     var suite: CheckSuite
     var kinds: [Kind]
@@ -460,7 +462,7 @@ final class BoardModel: ObservableObject {
             let mine = shown.filter { $0.suite == suite }
             let kinds = CheckKind.allCases.compactMap { kind -> FindingGroup.Kind? in
                 let list = mine.filter { $0.kind == kind }
-                return list.isEmpty ? nil : FindingGroup.Kind(kind: kind, findings: list)
+                return list.isEmpty ? nil : FindingGroup.Kind(suite: suite, kind: kind, findings: list)
             }
             return FindingGroup(suite: suite, kinds: kinds)
         }
