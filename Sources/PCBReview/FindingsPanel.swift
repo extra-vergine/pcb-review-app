@@ -77,10 +77,11 @@ struct FindingsPanel: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Image(systemName: "checkmark.shield")
-                Text("Deterministic checks").font(.headline)
+                Text("Deterministic checks")
                 Spacer()
-                if model.isChecking { ProgressView().controlSize(.small) }
+                if model.isChecking || model.isRunningDRC { ProgressView().controlSize(.small) }
             }
+            .font(.system(size: NSFont.preferredFont(forTextStyle: .headline).pointSize * 1.5, weight: .bold))
             .padding(.top, 8)
             Picker("Fab", selection: $model.fabProfileID) {
                 Text("KiCad rules only").tag(BoardModel.kicadOnly)
@@ -94,7 +95,7 @@ struct FindingsPanel: View {
                     count(r.count(.warning), .warning)
                     count(r.count(.info), .info)
                     Spacer()
-                    Text(String(format: "%.1f s", r.seconds))
+                    Text(String(format: "%.1f s", model.lastTestDuration ?? r.seconds))
                         .font(.system(size: NSFont.preferredFont(forTextStyle: .callout).pointSize * 1.5).monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
@@ -158,6 +159,7 @@ struct FindingsPanel: View {
                 Image(systemName: s.symbol)
                     .font(.system(size: NSFont.preferredFont(forTextStyle: .callout).pointSize * 1.5))
                 Text("\(n)")
+                    .font(.system(size: NSFont.preferredFont(forTextStyle: .callout).pointSize * 1.5).monospacedDigit())
             }
             .foregroundStyle(n == 0 ? Color.secondary : s.color)
             .contentShape(Rectangle())

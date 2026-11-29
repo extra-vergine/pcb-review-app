@@ -299,14 +299,21 @@ final class BoardModel: ObservableObject {
 
     /// Runs every test: the app's checks and, when KiCad is installed, KiCad's own DRC.
     func runAllTests() {
+        testStart = Date()
         runChecks()
         runKiCadDRC()
     }
 
     private var drcGeneration = 0
 
+    /// How long the last full run took, KiCad's DRC included.
+    @Published private(set) var lastTestDuration: TimeInterval?
+    private var testStart: Date?
+
     private func noteTestsFinished() {
-        if !isChecking && !isRunningDRC { lastTestRun = Date() }
+        guard !isChecking && !isRunningDRC else { return }
+        lastTestRun = Date()
+        if let start = testStart { lastTestDuration = Date().timeIntervalSince(start) }
     }
     @Published private(set) var drcStatus: String?
 
@@ -399,6 +406,7 @@ final class BoardModel: ObservableObject {
             self.drcFindings = nil
             self.drcStatus = nil
             self.lastTestRun = nil
+            self.lastTestDuration = nil
             self.lastReportExport = nil
             runAllTests()
             self.missingModels = nil
@@ -428,6 +436,7 @@ final class BoardModel: ObservableObject {
         drcStatus = nil
         missingModels = nil
         lastTestRun = nil
+        lastTestDuration = nil
         lastReportExport = nil
         drcGeneration += 1
         isRunningDRC = false
@@ -457,6 +466,7 @@ final class BoardModel: ObservableObject {
     func runChecks() {
         guard let input else { return }
         let profile = fabProfile
+        if !isRunningDRC { testStart = Date() }
         checkGeneration += 1
         let generation = checkGeneration
         isChecking = true
