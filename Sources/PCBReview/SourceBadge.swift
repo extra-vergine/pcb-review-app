@@ -84,8 +84,14 @@ enum FindingSource: Hashable {
 }
 
 /// A small capsule with the source's logo and "DRC" or "FAB", so a finding's origin shows at a glance.
-/// It keeps a white fill in Dark Mode too, since the logos are made for a light background.
+/// The fill is a light gray, so the badge sits quietly in the list; it stays light in Dark Mode too,
+/// since the logos are made for a light background.
 struct SourceBadge: View {
+    static let fill = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(white: 0.78, alpha: 1) : NSColor(white: 0.9, alpha: 1)
+    })
+
     let source: FindingSource
     /// The logo's height in points; the text follows it.
     var size: CGFloat = 13
@@ -110,8 +116,8 @@ struct SourceBadge: View {
         .padding(.leading, size * 0.25)
         .padding(.trailing, size * 0.45)
         .padding(.vertical, size * 0.15)
-        .background(Capsule().fill(Color.white))
-        .overlay(Capsule().strokeBorder(source.tint.opacity(0.55), lineWidth: 1))
+        .background(Capsule().fill(Self.fill))
+        .overlay(Capsule().strokeBorder(source.tint.opacity(0.4), lineWidth: 1))
         .fixedSize()
         .help(source.help)
         .accessibilityElement(children: .ignore)
