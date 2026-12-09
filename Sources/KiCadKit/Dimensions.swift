@@ -4,8 +4,8 @@ import Foundation
 public enum LengthUnit: String, CaseIterable, Sendable {
     case mm, inch = "in", point = "pt", mil
 
-    /// Millimetres per unit.
-    public var millimetres: Double {
+    /// Millimeters per unit.
+    public var millimeters: Double {
         switch self {
         case .mm: return 1
         case .inch: return 25.4
@@ -34,10 +34,10 @@ public enum LengthUnit: String, CaseIterable, Sendable {
         }
     }
 
-    public func value(_ millimetres: Double) -> Double { millimetres / self.millimetres }
+    public func value(_ millimeters: Double) -> Double { millimeters / self.millimeters }
 
-    public func format(_ millimetres: Double, withUnit: Bool = true) -> String {
-        let s = String(format: "%.\(decimals)f", value(millimetres))
+    public func format(_ millimeters: Double, withUnit: Bool = true) -> String {
+        let s = String(format: "%.\(decimals)f", value(millimeters))
         return withUnit ? "\(s) \(rawValue)" : s
     }
 }
@@ -86,10 +86,10 @@ public extension Board {
     /// Horizontal ones sit `offset` mm above the outline, vertical ones `offset` mm left of it.
     func mountingHoleDimensions(_ axis: LinearDimension.Axis, offset: Double = 3) -> [LinearDimension] {
         guard let b = outlineBounds else { return [] }
-        let centres = mountingHoles.map(\.position)
+        let centers = mountingHoles.map(\.position)
         func key(_ p: Point) -> Double { axis == .horizontal ? p.x : p.y }
         var stops: [Point] = []
-        for p in centres.sorted(by: { key($0) < key($1) }) {
+        for p in centers.sorted(by: { key($0) < key($1) }) {
             if let last = stops.last, abs(key(last) - key(p)) < 0.01 { continue }
             stops.append(p)
         }
@@ -98,5 +98,31 @@ public extension Board {
             LinearDimension(axis: axis, from: a, to: c,
                             lineAt: axis == .horizontal ? b.minY - offset : b.minX - offset)
         }
+    }
+}
+
+/// The strokes of a dimension: extension lines, the dimension line, two arrow heads and where the label goes.
+public struct DimensionGeometry: Sendable {
+    public var lines: [(Point, Point)] = []
+    public var arrows: [[Point]] = []
+    /// Center of the dimension line; the label sits just above it.
+    public var labelAt: Point
+
+    public init(_ d: LinearDimension, arrow: Double) {
+        let horizontal = d.axis == .horizontal
+        func at(_ p: Point) -> Point { horizontal ? Point(p.x, d.lineAt) : Point(d.lineAt, p.y) }
+        let a = at(d.from), b = at(d.to)
+        lines = [(d.from, a), (d.to, b), (a, b)]
+        let len = a.distance(to: b)
+        if len > 0 {
+            let ux = (b.x - a.x) / len, uy = (b.y - a.y) / len
+            let w = arrow * 0.35
+            func head(_ tip: Point, _ dir: Double) -> [Point] {
+                let base = Point(tip.x + ux * arrow * dir, tip.y + uy * arrow * dir)
+                return [tip, Point(base.x - uy * w, base.y + ux * w), Point(base.x + uy * w, base.y - ux * w)]
+            }
+            arrows = [head(a, 1), head(b, -1)]
+        }
+        labelAt = Point((a.x + b.x) / 2, (a.y + b.y) / 2)
     }
 }

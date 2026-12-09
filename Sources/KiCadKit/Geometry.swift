@@ -1,6 +1,6 @@
 import Foundation
 
-/// A point in board coordinates: millimetres, X to the right, Y down (KiCad's convention).
+/// A point in board coordinates: millimeters, X to the right, Y down (KiCad's convention).
 public struct Point: Equatable, Hashable, Sendable, CustomStringConvertible {
     public var x: Double
     public var y: Double

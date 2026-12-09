@@ -12,6 +12,22 @@ public struct Layer: Equatable, Sendable {
     public let userName: String?
 
     public var isCopper: Bool { name.hasSuffix(".Cu") }
+
+    /// The layer type as Board Setup › Board Editor Layers shows it, for copper layers.
+    public var typeTitle: String { Self.typeTitle(type) }
+
+    public static func typeTitle(_ type: String) -> String {
+        switch type {
+        case "signal": return "Signal"
+        case "power": return "Power plane"
+        case "mixed": return "Mixed"
+        case "jumper": return "Jumper"
+        default: return type.capitalized
+        }
+    }
+
+    /// The name with the user name KiCad shows, e.g. `In1.Cu · GND`.
+    public var fullName: String { userName.map { "\(name) · \($0)" } ?? name }
 }
 
 /// One row of the physical stackup in `(setup (stackup ...))`.
@@ -21,9 +37,22 @@ public struct StackupLayer: Equatable, Sendable {
     public let thickness: Double?
     public let material: String?
     public let epsilonR: Double?
+    /// Color name as KiCad writes it, e.g. `Green`, `Black` or `#1A2B3CFF` (mask and silkscreen layers).
+    public var color: String? = nil
 }
 
 public extension Board {
+    /// The nets that copper zones (not rule areas) fill on a layer, e.g. `["GND"]` for a
+    /// ground plane, in name order.
+    func zoneNets(on layer: String) -> [String] {
+        var nets = Set<String>()
+        for z in zones where !z.isRuleArea {
+            guard let net = z.net, !net.isEmpty, expandLayers(z.layers).contains(layer) else { continue }
+            nets.insert(net)
+        }
+        return nets.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
     /// Copper layers in physical order, top to bottom.
     var copperLayers: [Layer] {
         let cu = layers.filter(\.isCopper)

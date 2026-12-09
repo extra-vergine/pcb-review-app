@@ -28,6 +28,14 @@ final class BoardParserTests: XCTestCase {
         XCTAssertEqual(board.stackup.first { $0.name == "dielectric 2" }?.thickness, 1.065)
     }
 
+    func testLayerTypesAndZoneNets() {
+        XCTAssertEqual(board.copperLayers.map(\.type), ["signal", "power", "power", "signal"])
+        XCTAssertEqual(board.copperLayers[1].typeTitle, "Power plane")
+        XCTAssertEqual(board.zoneNets(on: "In1.Cu"), ["/Power/PRI_GND", "GND"])
+        XCTAssertEqual(board.zoneNets(on: "In2.Cu"), ["+3V3", "VPOE"])
+        XCTAssertEqual(board.padToMaskClearance, 0)
+    }
+
     func testItemCounts() {
         XCTAssertEqual(board.footprints.count, 108)
         XCTAssertEqual(board.pads.count, 466)
@@ -50,7 +58,7 @@ final class BoardParserTests: XCTestCase {
     }
 
     func testPadsLandOnTrackEnds() {
-        // Track ends sit on pad centres, so this checks the footprint rotation
+        // Track ends sit on pad centers, so this checks the footprint rotation
         // and translation maths, including on the 22 rotated footprints.
         // The opposite rotation sense matches only 391.
         var padsByNet: [String: [Point]] = [:]
@@ -83,10 +91,22 @@ final class BoardParserTests: XCTestCase {
     }
 
     func testFootprintTexts() {
-        let refs = board.texts.filter { $0.footprintReference == "R24" && $0.text == "R24" }
+        let refs = board.texts.filter { $0.footprintReference == "R24" && $0.text == "R24" && $0.layer == "F.SilkS" }
         XCTAssertEqual(refs.count, 1)
         XCTAssertEqual(refs.first?.height, 0.8)
-        XCTAssertEqual(refs.first?.layer, "F.SilkS")
+        // The fab layer's ${REFERENCE} is filled in too.
+        XCTAssertTrue(board.texts.contains { $0.footprintReference == "R24" && $0.text == "R24" && $0.layer != "F.SilkS" })
+        XCTAssertFalse(board.texts.contains { $0.text.contains("${REFERENCE}") })
+    }
+
+    func testBoardTexts() throws {
+        XCTAssertEqual(board.comments[1], "Author: René")
+        let roomy = try XCTUnwrap(board.texts.first { $0.text == "Roomy" })
+        XCTAssertEqual(roomy.justifyH, -1)
+        XCTAssertEqual(roomy.face, "Space Age")
+        XCTAssertFalse(roomy.renderCache.isEmpty)
+        XCTAssertEqual(roomy.renderCache[0][0].x, 108.631639, accuracy: 1e-6)
+        XCTAssertEqual(BoardParser.expandVariables("${TITLE} rev ${REVISION} ${X}", ["TITLE": "T", "REVISION": "2"]), "T rev 2 ${X}")
     }
 }
 

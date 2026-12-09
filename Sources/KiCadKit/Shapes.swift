@@ -2,7 +2,7 @@ import Foundation
 
 /// Geometry helpers shared by the board view and the rule checks.
 public enum Shapes {
-    /// Centre and radius of the circle through three points, or nil if they are collinear.
+    /// Center and radius of the circle through three points, or nil if they are collinear.
     public static func circle(through a: Point, _ b: Point, _ c: Point) -> (center: Point, radius: Double)? {
         let d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y))
         guard abs(d) > 1e-12 else { return nil }
@@ -82,7 +82,7 @@ public enum Shapes {
 }
 
 public extension Track {
-    /// The track centre line as points (two for a segment, several for an arc).
+    /// The track center line as points (two for a segment, several for an arc).
     var centerline: [Point] {
         switch kind {
         case .segment: return [start, end]
