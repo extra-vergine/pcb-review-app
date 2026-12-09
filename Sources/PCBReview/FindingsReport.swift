@@ -111,7 +111,17 @@ enum FindingsReport {
         if model.drcFindings != nil { suites.append(.kicadDRC) }
         for suite in suites {
             let mine = all.filter { $0.suite == suite }
-            add(suite.title, size: 15, weight: .bold, style: para(16, 4))
+            if let badge = SourceBadge.image(FindingSource(suite), size: 12) {
+                // The source badge in front of the suite title, as in the app.
+                let title = NSMutableAttributedString(attributedString: imagePlaceholder(badge, descent: 3))
+                title.append(NSAttributedString(string: "  " + suite.title + "\n", attributes: [
+                    .font: NSFont.systemFont(ofSize: 15, weight: .bold), .foregroundColor: NSColor.black,
+                ]))
+                title.addAttribute(.paragraphStyle, value: para(16, 4), range: NSRange(location: 0, length: title.length))
+                out.append(title)
+            } else {
+                add(suite.title, size: 15, weight: .bold, style: para(16, 4))
+            }
             if mine.isEmpty {
                 add("No findings", size: 10, color: gray, style: para(0, 2))
                 continue
@@ -182,6 +192,52 @@ enum FindingsReport {
         }
     }
 
+    /// Marks a picture's place in the text. Core Text leaves its room empty (the run delegate
+    /// gives the size) and `drawImages` draws the picture there.
+    static let imageKey = NSAttributedString.Key("PCBReviewImage")
+
+    static func imagePlaceholder(_ image: NSImage, descent: CGFloat) -> NSAttributedString {
+        let metrics = UnsafeMutablePointer<CGFloat>.allocate(capacity: 3)
+        metrics[0] = image.size.width
+        metrics[1] = image.size.height - descent
+        metrics[2] = descent
+        var callbacks = CTRunDelegateCallbacks(
+            version: kCTRunDelegateVersion1,
+            dealloc: { $0.assumingMemoryBound(to: CGFloat.self).deallocate() },
+            getAscent: { $0.assumingMemoryBound(to: CGFloat.self)[1] },
+            getDescent: { $0.assumingMemoryBound(to: CGFloat.self)[2] },
+            getWidth: { $0.assumingMemoryBound(to: CGFloat.self)[0] })
+        guard let delegate = CTRunDelegateCreate(&callbacks, metrics) else {
+            metrics.deallocate()
+            return NSAttributedString(string: "")
+        }
+        return NSAttributedString(string: "\u{FFFC}", attributes: [
+            NSAttributedString.Key(kCTRunDelegateAttributeName as String): delegate,
+            imageKey: image,
+            .foregroundColor: NSColor.clear,
+        ])
+    }
+
+    static func drawImages(_ frame: CTFrame, in ctx: CGContext) {
+        guard let lines = CTFrameGetLines(frame) as? [CTLine], !lines.isEmpty else { return }
+        var origins = [CGPoint](repeating: .zero, count: lines.count)
+        CTFrameGetLineOrigins(frame, CFRange(location: 0, length: 0), &origins)
+        let box = CTFrameGetPath(frame).boundingBox
+        for (line, o) in zip(lines, origins) {
+            guard let runs = CTLineGetGlyphRuns(line) as? [CTRun] else { continue }
+            for run in runs {
+                let attrs = CTRunGetAttributes(run) as NSDictionary
+                guard let image = attrs[imageKey.rawValue] as? NSImage,
+                      let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { continue }
+                var ascent: CGFloat = 0, descent: CGFloat = 0
+                let w = CTRunGetTypographicBounds(run, CFRange(location: 0, length: 0), &ascent, &descent, nil)
+                let x = CTLineGetOffsetForStringIndex(line, CTRunGetStringRange(run).location, nil)
+                ctx.draw(cg, in: CGRect(x: box.minX + o.x + x, y: box.minY + o.y - descent,
+                                        width: CGFloat(w), height: ascent + descent))
+            }
+        }
+    }
+
     /// Lays the text out on pages with margins and a page number footer.
     static func write(_ text: NSAttributedString, to url: URL, pageSize: CGSize) -> Bool {
         let margin: CGFloat = 50
@@ -205,6 +261,7 @@ enum FindingsReport {
             let frame = CTFramesetterCreateFrame(setter, range, CGPath(rect: frameRect, transform: nil), nil)
             drawBadges(frame, in: ctx)
             CTFrameDraw(frame, ctx)
+            drawImages(frame, in: ctx)
             let footer = NSAttributedString(string: "Page \(i + 1) of \(ranges.count)", attributes: [
                 .font: NSFont.systemFont(ofSize: 8), .foregroundColor: NSColor(white: 0.45, alpha: 1),
             ])

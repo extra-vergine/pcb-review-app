@@ -177,10 +177,13 @@ struct FindingsPanel: View {
             // over the first group and swallow its clicks.
             ForEach(groups) { group in
                 Group {
-                    suiteHeader(group.suite)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .padding(.top, 6)
+                    HStack(spacing: 6) {
+                        SourceBadge(group.suite, size: 15)
+                        suiteHeader(group.suite)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.top, 6)
                     if group.kinds.isEmpty {
                         Label("No findings", systemImage: "checkmark.circle")
                             .foregroundStyle(.secondary)
@@ -263,7 +266,8 @@ struct FindingRow: View {
                     .font(.callout)
                     .lineLimit(3)
                     .multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
+                Spacer(minLength: 4)
+                SourceBadge(finding.suite, size: 12)
             }
             .padding(.vertical, 2)
             .padding(.horizontal, 4)
@@ -286,6 +290,7 @@ struct FindingDetail: View {
                 Label(finding.severity.title, systemImage: finding.severity.symbol)
                     .foregroundStyle(finding.severity.color)
                     .font(.headline)
+                SourceBadge(finding.suite, size: 14)
                 Spacer()
                 Button { model.stepFinding(by: -1) } label: { Image(systemName: "chevron.up") }
                     .help("Previous finding (⌘↑)")
