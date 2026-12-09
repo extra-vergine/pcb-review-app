@@ -78,4 +78,9 @@ fi
 rm -rf "/Applications/$APP_NAME.app"
 ditto "$APP" "/Applications/$APP_NAME.app"
 echo "Installed: /Applications/$APP_NAME.app"
+# Make Finder and the Dock show the current icon, not a cached older one.
+touch "/Applications/$APP_NAME.app"
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
+    -f "/Applications/$APP_NAME.app" >/dev/null 2>&1 || true
+killall Dock >/dev/null 2>&1 || true
 open -R "/Applications/$APP_NAME.app"
