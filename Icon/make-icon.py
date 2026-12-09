@@ -1,57 +1,78 @@
+# Draws the PCB Review app icon: a black solder mask board with white silkscreen,
+# a few copper traces under the mask, gold (ENIG) vias, and a silkscreen magnifier with a check mark.
+# Usage: python3 Icon/make-icon.py <output folder>
+#   writes foreground.png (for Icon/AppIcon.icon), full.png (square artwork) and
+#   AppIcon.png (legacy macOS tile, for Sources/PCBReview/Resources/AppIcon.png).
 import sys, os
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
+
 S = 4            # supersampling
 N = 1024
 out = sys.argv[1]
-GOLD = (226, 182, 92, 255)
+
+SILK = (242, 242, 238, 255)
+COPPER_UNDER_MASK = (46, 48, 53, 255)   # copper shows as a faint sheen through black mask
+GOLD = (214, 176, 98, 255)
+HOLE = (8, 8, 10, 255)
+
+
+def s(v):
+    return int(round(v * S))
+
 
 def foreground():
     W = N * S
     im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    def s(v): return int(v * S)
-    def line(pts, w=30):
+
+    def line(pts, color, w):
         pts = [(s(x), s(y)) for x, y in pts]
-        d.line(pts, fill=GOLD, width=s(w), joint="curve")
+        d.line(pts, fill=color, width=s(w), joint="curve")
         for p in pts:
-            d.ellipse([p[0]-s(w/2), p[1]-s(w/2), p[0]+s(w/2), p[1]+s(w/2)], fill=GOLD)
-    def via(x, y, r=34, hole=15):
-        d.ellipse([s(x-r), s(y-r), s(x+r), s(y+r)], fill=GOLD)
-        d.ellipse([s(x-hole), s(y-hole), s(x+hole), s(y+hole)], fill=(18, 70, 38, 255))
-    # Traces with 45° bends, running off the edges (the system mask trims them).
-    line([(-20, 300), (330, 300), (430, 400), (430, 470)]); via(430, 500)
-    line([(-20, 430), (250, 430), (330, 510), (330, 600)]); via(330, 630)
-    line([(-20, 560), (170, 560)]); via(200, 560)
-    line([(-20, 740), (250, 740), (330, 660)])
-    line([(530, -20), (530, 240), (620, 330), (1044, 330)])
-    line([(670, -20), (670, 190), (740, 260), (1044, 260)])
-    line([(440, 1044), (440, 820), (500, 760)])
-    # A chip outline, top left.
-    d.rounded_rectangle([s(170), s(140), s(300), s(230)], radius=s(10), outline=(240, 240, 235, 255), width=s(9))
-    d.ellipse([s(190), s(160), s(212), s(182)], fill=(240, 240, 235, 255))
-    # Magnifier with a check mark.
-    cx, cy, r = 600, 590, 205
-    hx0, hy0 = cx + r * 0.72, cy + r * 0.72
-    d.line([(s(hx0), s(hy0)), (s(hx0 + 190), s(hy0 + 190))], fill=(40, 42, 48, 255), width=s(70))
-    d.line([(s(hx0 + 40), s(hy0 + 40)), (s(hx0 + 175), s(hy0 + 175))], fill=(78, 80, 90, 255), width=s(38))
+            d.ellipse([p[0] - s(w / 2), p[1] - s(w / 2), p[0] + s(w / 2), p[1] + s(w / 2)], fill=color)
+
+    def via(x, y, r=24, hole=10):
+        d.ellipse([s(x - r), s(y - r), s(x + r), s(y + r)], fill=GOLD)
+        d.ellipse([s(x - hole), s(y - hole), s(x + hole), s(y + hole)], fill=HOLE)
+
+    # Copper traces under the mask, with 45° bends, running off the edges (the system mask trims them).
+    T = 20
+    line([(-20, 330), (250, 330), (330, 410), (330, 470)], COPPER_UNDER_MASK, T); via(330, 470)
+    line([(-20, 420), (200, 420), (250, 470), (250, 600)], COPPER_UNDER_MASK, T); via(250, 600)
+    line([(-20, 720), (240, 720), (330, 630)], COPPER_UNDER_MASK, T); via(330, 630)
+    line([(560, -20), (560, 180), (620, 240), (1044, 240)], COPPER_UNDER_MASK, T); via(760, 240)
+    line([(680, -20), (680, 130), (720, 170), (1044, 170)], COPPER_UNDER_MASK, T)
+    line([(470, 1044), (470, 860)], COPPER_UNDER_MASK, T); via(470, 860)
+
+    # Silkscreen: a chip outline with pin 1 dot, top left.
+    d.rounded_rectangle([s(200), s(160), s(330), s(250)], radius=s(6), outline=SILK, width=s(9))
+    d.ellipse([s(216), s(176), s(236), s(196)], fill=SILK)
+
+    # Magnifier, drawn like silkscreen: a white ring and handle, a check mark in the lens.
+    cx, cy, r = 600, 560, 200
+    ring = 34
+    # Darken the board under the lens a little, so it reads as glass.
     lens = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    ld = ImageDraw.Draw(lens)
-    ld.ellipse([s(cx-r), s(cy-r), s(cx+r), s(cy+r)], fill=(150, 205, 170, 150))
+    ImageDraw.Draw(lens).ellipse([s(cx - r), s(cy - r), s(cx + r), s(cy + r)], fill=(255, 255, 255, 18))
     im.alpha_composite(lens)
-    d.ellipse([s(cx-r), s(cy-r), s(cx+r), s(cy+r)], outline=(238, 240, 242, 255), width=s(36))
-    check = [(cx-105, cy+5), (cx-25, cy+85), (cx+115, cy-80)]
-    d.line([(s(x), s(y)) for x, y in check], fill=(255, 255, 255, 255), width=s(62), joint="curve")
-    for x, y in (check[0], check[2]):
-        d.ellipse([s(x-31), s(y-31), s(x+31), s(y+31)], fill=(255, 255, 255, 255))
+    hx0, hy0 = cx + (r + ring / 2) * 0.7071, cy + (r + ring / 2) * 0.7071
+    line([(hx0 + 6, hy0 + 6), (hx0 + 175, hy0 + 175)], SILK, 62)
+    d.ellipse([s(cx - r - ring / 2), s(cy - r - ring / 2), s(cx + r + ring / 2), s(cy + r + ring / 2)],
+              outline=SILK, width=s(ring))
+    check = [(cx - 95, cy + 5), (cx - 25, cy + 75), (cx + 100, cy - 70)]
+    line(check, SILK, 46)
     return im.resize((N, N), Image.LANCZOS)
 
+
 def background(size):
-    top, bottom = (36, 120, 68), (20, 78, 44)
+    # Black solder mask: a soft top light falling off to near black.
+    top, bottom = (40, 41, 45), (8, 8, 10)
     g = Image.new("RGBA", (1, size))
     for y in range(size):
-        t = y / (size - 1)
+        t = (y / (size - 1)) ** 0.9
         g.putpixel((0, y), tuple(int(a + (b - a) * t) for a, b in zip(top, bottom)) + (255,))
     return g.resize((size, size))
+
 
 def squircle_mask(size, n=4.2):
     W = size * S
@@ -60,11 +81,13 @@ def squircle_mask(size, n=4.2):
     h = W / 2
     for y in range(W):
         v = abs((y + 0.5 - h) / h) ** n
-        if v >= 1: continue
+        if v >= 1:
+            continue
         xr = (1 - v) ** (1 / n) * h
         for x in range(int(h - xr), int(h + xr)):
             px[x, y] = 255
     return m.resize((size, size), Image.LANCZOS)
+
 
 fg = foreground()
 os.makedirs(out, exist_ok=True)
