@@ -67,8 +67,8 @@ enum FindingSource: Hashable {
         }
     }
 
-    /// KiCad and JLCPCB have square marks; PCBWay's logo is its wordmark.
-    var logoIsWordmark: Bool { self == .pcbway }
+    /// KiCad's mark is a square app icon; JLCPCB's mark and PCBWay's wordmark are wider than tall.
+    var logoIsSquare: Bool { self == .kicad }
 
     private static var cache: [String: NSImage] = [:]
 
@@ -120,12 +120,13 @@ struct SourceBadge: View {
 
     @ViewBuilder private var logo: some View {
         if let image = source.logo {
-            if source.logoIsWordmark {
+            if !source.logoIsSquare {
                 Image(nsImage: image)
                     .resizable()
                     .interpolation(.high)
                     .aspectRatio(contentMode: .fit)
                     .frame(height: size)
+                    .clipShape(RoundedRectangle(cornerRadius: size * 0.18, style: .continuous))
             } else {
                 Image(nsImage: image)
                     .resizable()
