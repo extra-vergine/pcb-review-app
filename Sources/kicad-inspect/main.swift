@@ -3,13 +3,30 @@ import KiCadKit
 
 // Prints a summary of a KiCad board and its project settings, and with
 // --check runs the design checks (KiCad rules plus a fab profile).
-// Usage: kicad-inspect path/to/board.kicad_pcb [--check jlcpcb|pcbway|kicad]
+// With --ai-brief it prints the board summary the AI review sends to Claude.
+// Usage: kicad-inspect path/to/board.kicad_pcb [--check jlcpcb|pcbway|kicad | --ai-brief]
 
 let args = CommandLine.arguments
 let checkProfile: String? = args.count == 4 && args[2] == "--check" ? args[3] : nil
-guard args.count == 2 || checkProfile != nil else {
-    FileHandle.standardError.write("usage: kicad-inspect <board.kicad_pcb> [--check jlcpcb|pcbway|kicad]\n".data(using: .utf8)!)
+let aiBrief = args.count == 3 && args[2] == "--ai-brief"
+guard args.count == 2 || checkProfile != nil || aiBrief else {
+    FileHandle.standardError.write("usage: kicad-inspect <board.kicad_pcb> [--check jlcpcb|pcbway|kicad | --ai-brief]\n".data(using: .utf8)!)
     exit(2)
+}
+
+if aiBrief {
+    do {
+        let url = URL(fileURLWithPath: args[1])
+        let input = try ReviewInput.load(boardAt: url)
+        let report = DesignChecker(input: input, profile: try FabProfiles.load(id: "jlcpcb")).run()
+        let brief = AIReviewBrief.make(input: input, report: report, fileName: url.lastPathComponent)
+        print(brief)
+        print("(\(brief.utf8.count) characters, about \(AIModel.estimatedTokens(brief)) tokens)")
+        exit(0)
+    } catch {
+        FileHandle.standardError.write("error: \(error)\n".data(using: .utf8)!)
+        exit(1)
+    }
 }
 
 do {

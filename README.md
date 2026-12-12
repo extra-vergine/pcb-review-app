@@ -6,7 +6,7 @@ Planned:
 1. KiCad 10 `.kicad_pcb` / `.kicad_pro` / `.kicad_dru` reader
 2. Board view with layer toggles
 3. Deterministic DRC and JLCPCB / PCBWay fab-rule checks with clickable findings
-4. Separately labelled AI review
+4. Separately labeled AI review (the AI Review tab in the side panel)
 
 ## Layout
 
@@ -19,6 +19,13 @@ Planned:
 swift test
 swift run kicad-inspect Tests/KiCadKitTests/Fixtures/THRH_Node.kicad_pcb
 ```
+
+## AI review
+
+The AI Review tab sends a text summary of the open board to Claude (Anthropic's API) and lists
+what it finds, apart from the deterministic findings. It needs an Anthropic API key, which the
+app keeps in the login Keychain (Settings › AI Review). `swift run kicad-inspect <board> --ai-brief`
+prints the exact summary that is sent.
 
 ## Running the app (macOS)
 

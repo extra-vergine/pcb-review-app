@@ -19,6 +19,7 @@ struct SidePanelView: View {
             Divider()
             switch model.sidePanel {
             case .findings: FindingsPanel()
+            case .aiReview: AIReviewPanel()
             case .inspector: InspectorPanel()
             }
         }

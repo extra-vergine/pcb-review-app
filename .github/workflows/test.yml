@@ -22,6 +22,8 @@ jobs:
         run: |
           swift run kicad-inspect Tests/KiCadKitTests/Fixtures/THRH_Node.kicad_pcb --check jlcpcb
           swift run kicad-inspect Tests/KiCadKitTests/Fixtures/THRH_Node.kicad_pcb --check pcbway
+      - name: Show the AI review board summary
+        run: swift run kicad-inspect Tests/KiCadKitTests/Fixtures/THRH_Node.kicad_pcb --ai-brief
 
   macos-app:
     # Compile-only check of the SwiftUI app. macOS minutes cost more, so this

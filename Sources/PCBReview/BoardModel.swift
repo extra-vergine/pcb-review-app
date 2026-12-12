@@ -65,7 +65,7 @@ struct BoardLook: Equatable {
 
 /// Which panel the right-hand side shows.
 enum SidePanel: String, CaseIterable {
-    case findings = "Findings", inspector = "Inspector"
+    case findings = "Findings", aiReview = "AI Review", inspector = "Inspector"
 }
 
 enum FindingFilter: String, CaseIterable {
@@ -212,6 +212,9 @@ final class BoardModel: ObservableObject {
     @Published var findingFilter: FindingFilter = .all
     @Published var sidePanel: SidePanel = .findings
     @Published var focusRequest: FocusRequest?
+    /// The AI review (see AIReviewPanel.swift). Kept apart from the deterministic report on purpose.
+    @Published var ai = AIReviewState()
+    var aiTask: Task<Void, Never>?
 
     // MARK: View mode and board look
 
@@ -430,6 +433,7 @@ final class BoardModel: ObservableObject {
             self.lastTestRun = nil
             self.lastTestDuration = nil
             self.lastReportExport = nil
+            self.resetAIReview()
             runAllTests()
             self.missingModels = nil
             if markMissingModels { findMissingModels() }
@@ -464,6 +468,7 @@ final class BoardModel: ObservableObject {
         lastReportExport = nil
         drcGeneration += 1
         isRunningDRC = false
+        resetAIReview()
     }
 
     /// Looks up which parts have a missing 3D model, for the marks in the 2D view.

@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 APP_NAME="PCB Review"
-VERSION="0.3"
+VERSION="0.4"
 OUT=".build/app"
 APP="$OUT/$APP_NAME.app"
 

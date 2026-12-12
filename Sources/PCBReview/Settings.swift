@@ -18,6 +18,7 @@ enum AppSettings {
     static let orthographicDefault = "3d.orthographicDefault" // Bool, false: perspective
     static let shadowDefault = "3d.shadowDefault"   // Bool, true
     static let reflectionDefault = "3d.reflectionDefault" // Bool, false
+    static let aiModel = "ai.model"                 // AIModel id
 
     static func flag(_ key: String, default d: Bool) -> Bool {
         UserDefaults.standard.object(forKey: key) as? Bool ?? d
@@ -90,6 +91,7 @@ struct SettingsView: View {
     @AppStorage(AppSettings.shadowDefault) private var shadowDefault = true
     @AppStorage(AppSettings.reflectionDefault) private var reflectionDefault = false
     @AppStorage(AppSettings.rulerUnits) private var rulerUnits = LengthUnit.mm.rawValue
+    @AppStorage(AppSettings.aiModel) private var aiModel = AIModel.default.id
 
     var body: some View {
         TabView {
@@ -155,6 +157,27 @@ struct SettingsView: View {
             }
             .formStyle(.grouped)
             .tabItem { Label("3D View", systemImage: "cube") }
+
+            Form {
+                Section("Anthropic API key") {
+                    APIKeyEntry()
+                    Text("The key is billed by Anthropic per use, separately from a Claude.ai subscription. It is stored in the login Keychain, never in the app's settings file.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Section("Model") {
+                    Picker("Model", selection: $aiModel) {
+                        ForEach(AIModel.all) { Text($0.name).tag($0.id) }
+                    }
+                    Text(AIModel.named(aiModel).note).font(.caption).foregroundStyle(.secondary)
+                }
+                Section("What is sent") {
+                    Text("Only when you click Run AI Review: a text summary of the open board (outline, stackup, rules, parts with the net of each pad, routing per net, vias, zones, holes, board texts and the deterministic check counts) goes to Anthropic's API. Files are not uploaded. The AI findings stay in their own panel and never change the deterministic results.")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .formStyle(.grouped)
+            .tabItem { Label("AI Review", systemImage: "sparkles") }
         }
         .frame(width: 620, height: 560)
     }

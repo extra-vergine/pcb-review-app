@@ -214,7 +214,7 @@ struct AppCommands: Commands {
             Button("About PCB Review") {
                 NSApp.orderFrontStandardAboutPanel(options: [
                     .applicationName: "PCB Review",
-                    .applicationVersion: "0.3",
+                    .applicationVersion: "0.4",
                     NSApplication.AboutPanelOptionKey(rawValue: "Copyright"): "© René Nessler",
                 ])
             }
